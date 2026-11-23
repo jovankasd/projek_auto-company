@@ -97,7 +97,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
                     <div>
                         <label for="edit_sp_price" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Harga Satuan (Rp) <span class="text-red-600">*</span></label>
-                        <input id="edit_sp_price" type="number" step="1000" min="0" name="price" value="{{ old('price', (int)$sparePart->price) }}" required
+                        <input id="edit_sp_price" type="number" step="1" min="0" name="price" value="{{ old('price', (int)$sparePart->price) }}" required
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none font-mono tabular-nums">
                         @error('price') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                     </div>

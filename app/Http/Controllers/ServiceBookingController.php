@@ -32,8 +32,20 @@ class ServiceBookingController extends Controller
     {
         if (auth()->check()) {
             $this->authorize('create', Service::class);
-            /** @var User $user */
-            $user = auth()->user();
+            /** @var User $authUser */
+            $authUser = auth()->user();
+
+            if ($authUser->isCustomer()) {
+                $user = $authUser;
+            } elseif (filled($request->input('customer_name'))) {
+                $user = User::resolveGuestCustomer(
+                    $request->input('customer_name'),
+                    $request->input('customer_phone'),
+                    $request->input('customer_email'),
+                );
+            } else {
+                $user = $authUser;
+            }
         } else {
             $user = User::resolveGuestCustomer(
                 $request->input('customer_name'),
@@ -110,18 +122,40 @@ class ServiceBookingController extends Controller
         session()->forget('pending_service_booking');
 
         $message = "Booking servis berhasil! Nomor tiket: {$ticketNumber}";
+        $receiptUrl = route('ticket.receipt', ['ticket' => $ticketNumber]);
+        $pdfUrl = route('ticket.pdf', ['ticket' => $ticketNumber]);
+        $summary = [
+            'type' => 'service',
+            'type_label' => 'Booking Servis Bengkel',
+            'ticket_number' => $ticketNumber,
+            'customer_name' => $user->name,
+            'customer_phone' => $user->phone_number,
+            'title' => $service->vehicle_model.' ('.$service->vehicle_year.')',
+            'subtitle' => $service->service_type_label,
+            'plate_number' => $service->vehicle_plate_number,
+            'schedule_formatted' => $service->service_date->translatedFormat('d M Y').' • '.sprintf('%02d:00 WIB', (int) $service->slot_hour),
+            'location' => (string) Setting::get('contact.address', 'Bengkel Resmi Dealer Pro (AUTO COMPANY)'),
+            'status_label' => $service->status->label(),
+            'receipt_url' => $receiptUrl,
+            'pdf_url' => $pdfUrl,
+        ];
 
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
+                'type' => 'service',
                 'ticket_number' => $ticketNumber,
                 'message' => $message,
+                'receipt_url' => $receiptUrl,
+                'pdf_url' => $pdfUrl,
+                'summary' => $summary,
                 'data' => $service,
             ]);
         }
 
         return redirect()->back()
             ->with('success', $message)
-            ->with('booking_ticket', $ticketNumber);
+            ->with('booking_ticket', $ticketNumber)
+            ->with('booking_receipt', $summary);
     }
 }

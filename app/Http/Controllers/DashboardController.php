@@ -80,7 +80,7 @@ class DashboardController extends Controller
 
     protected function mekanikDashboard(User $user, Request $request): View
     {
-        $filter = $request->input('filter', 'today'); // 'today', 'week', 'all'
+        $filter = $request->input('filter', 'all'); // 'all', 'today', 'week'
 
         $query = Service::with(['customer', 'items', 'statusLogs.changedBy']);
 
@@ -173,7 +173,7 @@ class DashboardController extends Controller
             ['label' => 'Selesai Bulan Ini', 'count' => $stats['completed_month'], 'hex' => '#059669'],
         ];
 
-        $monthOrdersDenominator = $mechanicScope()
+        $monthOrdersDenominator = Service::where('assigned_mechanic_id', $user->id)
             ->whereBetween('service_date', [Carbon::now()->startOfMonth(), Carbon::now()->endOfMonth()])
             ->where('status', '!=', ServiceStatus::Cancelled)
             ->count();
@@ -416,18 +416,25 @@ class DashboardController extends Controller
 
         $mechanics = User::where('role', UserRole::Mekanik)->where('is_active', true)->get();
 
-        // Data Pusat Pengendali 3 Divisi untuk Super Admin
+        // Data Pusat Pengendali Operasional untuk Kepala Cabang
+        $pendingTestDrivesCount = TestDrive::where('status', TestDriveStatus::Requested)->count();
         $pendingTestDrives = TestDrive::where('status', TestDriveStatus::Requested)
             ->with(['car', 'customer'])
+            ->latest('created_at')
             ->take(6)
             ->get();
 
+        $unassignedServicesCount = Service::whereNull('assigned_mechanic_id')
+            ->whereIn('status', [ServiceStatus::Pending, ServiceStatus::Confirmed])
+            ->count();
         $unassignedServices = Service::whereNull('assigned_mechanic_id')
             ->whereIn('status', [ServiceStatus::Pending, ServiceStatus::Confirmed])
             ->with(['customer'])
+            ->latest('created_at')
             ->take(6)
             ->get();
 
+        $lowStockPartsCount = SparePart::lowStock()->count();
         $lowStockParts = SparePart::lowStock()->take(6)->get();
 
         $totalCustomers = User::where('role', UserRole::Customer)->count();
@@ -437,7 +444,7 @@ class DashboardController extends Controller
 
         // Status Laporan Resmi Terakhir ke Owner
         $lastReportSubmittedAt = Setting::get('last_report_submitted_at');
-        $lastReportSubmittedBy = Setting::get('last_report_submitted_by', 'Super Admin');
+        $lastReportSubmittedBy = Setting::get('last_report_submitted_by', 'Kepala Cabang');
         $lastReportNote = Setting::get('last_report_note');
 
         $kpis = [
@@ -458,8 +465,11 @@ class DashboardController extends Controller
             'recentTestDrives' => $recentTestDrives,
             'mechanics' => $mechanics,
             'pendingTestDrives' => $pendingTestDrives,
+            'pendingTestDrivesCount' => $pendingTestDrivesCount,
             'unassignedServices' => $unassignedServices,
+            'unassignedServicesCount' => $unassignedServicesCount,
             'lowStockParts' => $lowStockParts,
+            'lowStockPartsCount' => $lowStockPartsCount,
             'totalCustomers' => $totalCustomers,
             'newCustomersMonth' => $newCustomersMonth,
             'lastReportSubmittedAt' => $lastReportSubmittedAt,
@@ -504,10 +514,10 @@ class DashboardController extends Controller
             ->where('item_type', ServiceItemType::Consumable)
             ->sum('subtotal');
 
-        // 2. Metrik Penjualan & Inventaris Mobil (Divisi Sales)
+        // 2. Metrik Penjualan & Inventaris Mobil (Divisi Sales Executive)
         $totalCarUnits = Car::count();
         $activeCarsForSale = Car::available()->count();
-        $carInventoryValue = (float) Car::available()->sum('price');
+        $carInventoryValue = (float) Car::available()->select(DB::raw('SUM(price * stock_quantity) as total_val'))->value('total_val');
         $totalCarStockQty = (int) Car::available()->sum('stock_quantity');
         $testDriveLeadsThisMonth = TestDrive::whereBetween('created_at', [$startOfMonth, $endOfMonth])->count();
         $testDriveCompletedThisMonth = TestDrive::where('status', TestDriveStatus::Completed)
@@ -520,7 +530,7 @@ class DashboardController extends Controller
             })
             ->count();
 
-        // 3. Metrik Suku Cadang & Kinerja Servis (Divisi Admin Mekanik)
+        // 3. Metrik Suku Cadang & Kinerja Servis (Divisi Teknisi Bengkel)
         $totalSparePartsCount = SparePart::count();
         $sparePartInventoryValue = (float) SparePart::select(DB::raw('SUM(price * stock_quantity) as total_val'))->value('total_val');
         $lowStockSpareParts = SparePart::whereColumn('stock_quantity', '<=', 'min_stock_alert')->count();
@@ -528,19 +538,25 @@ class DashboardController extends Controller
             ->whereBetween('completed_at', [$startOfMonth, $endOfMonth])
             ->count();
 
-        // Top suku cadang yang paling banyak digunakan perbaikan bulan ini
+        // Top suku cadang yang paling banyak digunakan perbaikan selesai bulan ini
         $topUsedSpareParts = ServiceItem::where('item_type', ServiceItemType::Part)
+            ->whereIn('service_id', $completedServiceIdsThisMonth)
             ->select('name', DB::raw('SUM(quantity) as total_qty'), DB::raw('SUM(subtotal) as total_revenue'))
             ->groupBy('name')
             ->orderByDesc('total_qty')
             ->take(5)
             ->get();
 
-        // 4. Metrik Customer
+        // 4. Metrik Pelanggan & Retensi Aktual
         $totalCustomers = User::where('role', UserRole::Customer)->count();
         $newCustomersMonth = User::where('role', UserRole::Customer)
             ->whereBetween('created_at', [$startOfMonth, $endOfMonth])
             ->count();
+        $repeatCustomersSubquery = Service::select('customer_id')
+            ->where('status', '!=', ServiceStatus::Cancelled)
+            ->groupBy('customer_id')
+            ->havingRaw('COUNT(*) >= 2');
+        $repeatCustomersCount = DB::query()->fromSub($repeatCustomersSubquery, 'repeat_customers')->count();
 
         // 5. Tren Pemasukan 6 Bulan Terakhir (Breakdown Stacked + Jumlah Unit)
         $sixMonthsStart = $now->copy()->subMonths(5)->startOfMonth();
@@ -600,9 +616,9 @@ class DashboardController extends Controller
             ->take(8)
             ->get();
 
-        // 7. Status Pengiriman Laporan Terakhir dari Super Admin
+        // 7. Status Pengiriman Laporan Terakhir dari Kepala Cabang
         $lastReportSubmittedAt = Setting::get('last_report_submitted_at');
-        $lastReportSubmittedBy = Setting::get('last_report_submitted_by', 'Super Admin');
+        $lastReportSubmittedBy = Setting::get('last_report_submitted_by', 'Kepala Cabang');
         $lastReportNote = Setting::get('last_report_note');
 
         return view('dashboard.index', [
@@ -626,6 +642,7 @@ class DashboardController extends Controller
             'topUsedSpareParts' => $topUsedSpareParts,
             'totalCustomers' => $totalCustomers,
             'newCustomersMonth' => $newCustomersMonth,
+            'repeatCustomersCount' => $repeatCustomersCount,
             'monthlyRevenueChart' => $monthlyRevenueChart,
             'topRecentTransactions' => $topRecentTransactions,
             'lastReportSubmittedAt' => $lastReportSubmittedAt,

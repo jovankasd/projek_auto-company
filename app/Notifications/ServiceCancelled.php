@@ -32,7 +32,7 @@ class ServiceCancelled extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $url = url('/dashboard/services/'.$this->service->id);
+        $url = route('ticket.receipt', ['ticket' => $this->service->ticket_number]);
 
         return (new MailMessage)
             ->subject('Pembatalan Tiket Servis: '.$this->service->ticket_number)

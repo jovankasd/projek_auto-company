@@ -20,37 +20,37 @@ class UserSeeder extends Seeder
 
         $users = [
             [
-                'name' => 'Super Admin',
+                'name' => 'Hendra Wijaya (Kepala Cabang)',
                 'email' => 'superadmin@xyzmotors.id',
                 'phone_number' => '081200000001',
                 'role' => UserRole::SuperAdmin,
             ],
             [
-                'name' => 'Budi Sales',
+                'name' => 'Budi Santoso',
                 'email' => 'sales@xyzmotors.id',
                 'phone_number' => '081200000002',
                 'role' => UserRole::Sales,
             ],
             [
-                'name' => 'Agus Mekanik',
+                'name' => 'Agus Pratama',
                 'email' => 'mekanik@xyzmotors.id',
                 'phone_number' => '081200000007',
                 'role' => UserRole::Mekanik,
             ],
             [
-                'name' => 'Agus Mekanik',
+                'name' => 'Rudi Hartono',
                 'email' => 'mekanik1@xyzmotors.id',
                 'phone_number' => '081200000003',
                 'role' => UserRole::Mekanik,
             ],
             [
-                'name' => 'Sari Mekanik',
+                'name' => 'Sari Wulandari',
                 'email' => 'mekanik2@xyzmotors.id',
                 'phone_number' => '081200000004',
                 'role' => UserRole::Mekanik,
             ],
             [
-                'name' => 'Andi Customer',
+                'name' => 'Andi Kusuma',
                 'email' => 'customer@xyzmotors.id',
                 'phone_number' => '081200000005',
                 'role' => UserRole::Customer,

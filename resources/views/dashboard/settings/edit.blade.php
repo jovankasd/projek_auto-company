@@ -35,7 +35,7 @@
                     <div>
                         <label for="setting_booking_open_hour" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Jam Buka Bengkel (WIB)</label>
                         <input id="setting_booking_open_hour" type="number" name="booking_open_hour" min="0" max="23"
-                               value="{{ old('booking_open_hour', \App\Models\Setting::get('booking.open_hour', 8)) }}" required
+                               value="{{ old('booking_open_hour', \App\Models\Setting::get('booking.open_hour', 8)) }}"
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-mono tabular-nums focus:ring-2 focus:ring-blue-600 focus:outline-none">
                         <p class="text-xs text-slate-600 mt-1">Pukul operasional dimulai.</p>
                         @error('booking_open_hour') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
@@ -44,16 +44,16 @@
                     <div>
                         <label for="setting_booking_close_hour" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Jam Tutup Bengkel (WIB)</label>
                         <input id="setting_booking_close_hour" type="number" name="booking_close_hour" min="0" max="23"
-                               value="{{ old('booking_close_hour', \App\Models\Setting::get('booking.close_hour', 17)) }}" required
+                               value="{{ old('booking_close_hour', \App\Models\Setting::get('booking.close_hour', 17)) }}"
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-mono tabular-nums focus:ring-2 focus:ring-blue-600 focus:outline-none">
                         <p class="text-xs text-slate-600 mt-1">Batas akhir penerimaan unit.</p>
                         @error('booking_close_hour') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     <div>
-                        <label for="setting_booking_max_per_slot" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Maks. Kuota per Slot Jam (BR-02)</label>
-                        <input id="setting_booking_max_per_slot" type="number" name="booking_max_per_slot" min="1" max="10"
-                               value="{{ old('booking_max_per_slot', \App\Models\Setting::get('booking.max_per_slot', 3)) }}" required
+                        <label for="setting_booking_max_per_slot" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Maks. Kuota per Slot Jam</label>
+                        <input id="setting_booking_max_per_slot" type="number" name="booking_max_per_slot" min="1" max="50"
+                               value="{{ old('booking_max_per_slot', \App\Models\Setting::get('booking.max_per_slot', 3)) }}"
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-mono tabular-nums focus:ring-2 focus:ring-blue-600 focus:outline-none">
                         <p class="text-xs text-slate-600 mt-1">Batas kapasitas stall bengkel per jam (Default 3).</p>
                         @error('booking_max_per_slot') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
@@ -67,7 +67,7 @@
                     <div>
                         <label for="setting_contact_whatsapp" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Nomor WhatsApp Resmi Dealer</label>
                         <input id="setting_contact_whatsapp" type="text" name="contact_whatsapp"
-                               value="{{ old('contact_whatsapp', \App\Models\Setting::get('contact.whatsapp', '6281234567890')) }}" required
+                               value="{{ old('contact_whatsapp', \App\Models\Setting::get('contact.whatsapp', '6281234567890')) }}"
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm font-mono focus:ring-2 focus:ring-blue-600 focus:outline-none">
                         @error('contact_whatsapp') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                     </div>
@@ -75,7 +75,7 @@
                     <div>
                         <label for="setting_contact_email" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Email Layanan Pelanggan</label>
                         <input id="setting_contact_email" type="email" name="contact_email"
-                               value="{{ old('contact_email', \App\Models\Setting::get('contact.email', 'info@autocompany.id')) }}" required
+                               value="{{ old('contact_email', \App\Models\Setting::get('contact.email', 'info@autocompany.id')) }}"
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
                         @error('contact_email') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                     </div>
@@ -95,7 +95,7 @@
                     <div>
                         <label for="setting_seo_site_name" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Nama Situs (Site Name)</label>
                         <input id="setting_seo_site_name" type="text" name="seo_site_name"
-                               value="{{ old('seo_site_name', \App\Models\Setting::get('seo.site_name', 'Dealer Pro')) }}" required
+                               value="{{ old('seo_site_name', \App\Models\Setting::get('seo.site_name', 'Dealer Pro (AUTO COMPANY)')) }}"
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
                         @error('seo_site_name') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                     </div>
@@ -103,7 +103,7 @@
                     <div>
                         <label for="setting_seo_tagline" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Tagline Brand</label>
                         <input id="setting_seo_tagline" type="text" name="seo_tagline"
-                               value="{{ old('seo_tagline', \App\Models\Setting::get('seo.tagline', 'Drive Your Dream')) }}" required
+                               value="{{ old('seo_tagline', \App\Models\Setting::get('seo.tagline', 'Drive Your Dream')) }}"
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none">
                         @error('seo_tagline') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                     </div>

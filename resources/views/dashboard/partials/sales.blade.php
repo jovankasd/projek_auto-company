@@ -18,16 +18,24 @@
         <!-- Filter Status -->
         <div class="inline-flex flex-wrap p-1 rounded-2xl bg-white border border-slate-200/80 shadow-sm gap-1 self-start sm:self-center">
             <a href="{{ route('dashboard', ['status' => 'all']) }}" 
-               class="min-h-[44px] inline-flex items-center px-4 py-2 rounded-xl text-xs font-bold transition {{ $statusFilter === 'all' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+               class="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-bold transition {{ $statusFilter === 'all' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
                 Semua
             </a>
             <a href="{{ route('dashboard', ['status' => 'requested']) }}" 
-               class="min-h-[44px] inline-flex items-center px-4 py-2 rounded-xl text-xs font-bold transition {{ $statusFilter === 'requested' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
-                Menunggu Approval
+               class="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-bold transition {{ $statusFilter === 'requested' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                Menunggu
             </a>
             <a href="{{ route('dashboard', ['status' => 'approved']) }}" 
-               class="min-h-[44px] inline-flex items-center px-4 py-2 rounded-xl text-xs font-bold transition {{ $statusFilter === 'approved' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+               class="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-bold transition {{ $statusFilter === 'approved' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
                 Disetujui
+            </a>
+            <a href="{{ route('dashboard', ['status' => 'completed']) }}" 
+               class="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-bold transition {{ $statusFilter === 'completed' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                Selesai
+            </a>
+            <a href="{{ route('dashboard', ['status' => 'rejected']) }}" 
+               class="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-xl text-xs font-bold transition {{ $statusFilter === 'rejected' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }}">
+                Ditolak
             </a>
         </div>
     </div>
@@ -187,7 +195,9 @@
                         @foreach($testDrives as $td)
                             @php
                                 $customerName = $td->customer?->name ?? 'Pelanggan';
-                                $customerEmail = $td->customer?->email ?? '-';
+                                $customerEmail = ($td->customer && ! $td->customer->isGeneratedGuestEmail())
+                                    ? $td->customer->email
+                                    : 'Tamu Showroom';
                                 $customerPhone = $td->customer?->phone_number ?? '';
                                 $cleanPhone = preg_replace('/[^0-9]/', '', $customerPhone);
                                 if (str_starts_with($cleanPhone, '0')) {
@@ -195,7 +205,7 @@
                                 }
                                 $carName = trim(($td->car?->brand ?? '') . ' ' . ($td->car?->model_name ?? 'Unit Showroom'));
                                 $dateStr = $td->preferred_date ? $td->preferred_date->translatedFormat('l, d F Y H:i') . ' WIB' : '-';
-                                $waMessage = rawurlencode("Halo {$customerName}, saya dari tim Sales Dealer Pro ingin mengonfirmasi jadwal pengajuan test drive unit {$carName} pada tanggal {$dateStr}. Apakah jadwal tersebut masih sesuai?");
+                                $waMessage = rawurlencode("Halo {$customerName}, saya Sales Executive Dealer Pro (AUTO COMPANY) ingin mengonfirmasi jadwal pengajuan test drive unit {$carName} pada tanggal {$dateStr}. Apakah jadwal tersebut masih sesuai?");
                                 $waUrl = $cleanPhone !== '' ? "https://wa.me/{$cleanPhone}?text={$waMessage}" : null;
                                 $statusVal = $td->status?->value ?? (string) $td->status;
                             @endphp
@@ -302,7 +312,7 @@
                         }
                         $carName = trim(($td->car?->brand ?? '') . ' ' . ($td->car?->model_name ?? 'Unit Showroom'));
                         $dateStr = $td->preferred_date ? $td->preferred_date->translatedFormat('l, d F Y H:i') . ' WIB' : '-';
-                        $waMessage = rawurlencode("Halo {$customerName}, saya dari tim Sales Dealer Pro ingin mengonfirmasi jadwal test drive unit {$carName} pada tanggal {$dateStr}.");
+                        $waMessage = rawurlencode("Halo {$customerName}, saya Sales Executive Dealer Pro (AUTO COMPANY) ingin mengonfirmasi jadwal test drive unit {$carName} pada tanggal {$dateStr}.");
                         $waUrl = $cleanPhone !== '' ? "https://wa.me/{$cleanPhone}?text={$waMessage}" : null;
                         $statusVal = $td->status?->value ?? (string) $td->status;
                     @endphp

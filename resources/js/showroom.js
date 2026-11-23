@@ -120,22 +120,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    const slidesCount = swiperContainer.querySelectorAll('.swiper-slide').length;
+
     const swiper = new Swiper(swiperContainer, {
         modules: [EffectFade, Keyboard, Navigation, A11y, Autoplay],
         effect: 'fade',
         fadeEffect: { crossFade: true },
         speed: prefersReducedMotion ? 0 : 750,
-        autoplay: prefersReducedMotion
+        autoplay: (prefersReducedMotion || slidesCount <= 1)
             ? false
             : {
                 delay: 6500,
                 disableOnInteraction: true,
                 pauseOnMouseEnter: true,
             },
-        allowTouchMove: true,
-        grabCursor: true,
-        keyboard: { enabled: true },
-        loop: true,
+        allowTouchMove: slidesCount > 1,
+        grabCursor: slidesCount > 1,
+        keyboard: { enabled: slidesCount > 1 },
+        loop: slidesCount > 1,
         preloadImages: false,
         navigation: {
             nextEl: '[data-slide-next]',

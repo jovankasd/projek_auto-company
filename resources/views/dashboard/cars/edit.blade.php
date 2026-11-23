@@ -3,6 +3,8 @@
         features: @js(old('features', $car->features ?? [])),
         newFeature: '',
         colorHex: @js(old('color_hex', $car->color_hex)),
+        heroPreview: null,
+        galleryPreviews: [],
         addFeature() {
             if (this.newFeature.trim() !== '') {
                 this.features.push(this.newFeature.trim());
@@ -11,6 +13,23 @@
         },
         removeFeature(index) {
             this.features.splice(index, 1);
+        },
+        previewHero(event) {
+            const file = event.target.files?.[0];
+            if (!file) { this.heroPreview = null; return; }
+            const reader = new FileReader();
+            reader.onload = (e) => { this.heroPreview = e.target?.result || null; };
+            reader.readAsDataURL(file);
+        },
+        previewGallery(event) {
+            this.galleryPreviews = [];
+            Array.from(event.target.files || []).slice(0, 10).forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    if (e.target?.result) this.galleryPreviews.push({ name: file.name, url: e.target.result });
+                };
+                reader.readAsDataURL(file);
+            });
         }
     }">
         <!-- Header -->
@@ -93,7 +112,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
                     <div>
                         <label for="edit_car_price" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Harga OTR (Rp) <span class="text-red-600">*</span></label>
-                        <input id="edit_car_price" type="number" step="100000" name="price" value="{{ old('price', (int)$car->price) }}" required
+                        <input id="edit_car_price" type="number" step="1" min="0" name="price" value="{{ old('price', (int)$car->price) }}" required
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none font-mono tabular-nums">
                         @error('price') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                     </div>
@@ -199,22 +218,51 @@
                 <h2 class="text-base font-black text-slate-900 border-b border-slate-100 pb-3">4. Media Foto Kendaraan</h2>
 
                 <div>
-                    <label for="edit_car_hero_image" class="block text-xs font-bold uppercase text-slate-600 mb-2">Foto Hero Transparan Showroom Saat Ini</label>
-                    @if($car->hero_image_transparent)
-                        <div class="w-48 h-28 rounded-xl bg-slate-100 border border-slate-200 p-2 flex items-center justify-center mb-3">
-                            <img src="{{ asset($car->hero_image_transparent) }}" alt="{{ $car->model_name }}" class="max-h-full object-contain">
-                        </div>
-                    @endif
-                    <input id="edit_car_hero_image" type="file" name="hero_image" accept="image/png,image/webp,image/jpeg"
+                    <label for="edit_car_hero_image" class="block text-xs font-bold uppercase text-slate-600 mb-2">Foto Utama Showroom Saat Ini (Maks. 5MB)</label>
+                    <div class="w-56 h-32 rounded-xl bg-slate-100 border border-slate-200 p-2 flex items-center justify-center mb-3">
+                        <img :src="heroPreview || @js($car->hero_image_url)" alt="{{ $car->brand }} {{ $car->model_name }}" class="max-h-full object-contain">
+                    </div>
+                    <input id="edit_car_hero_image" type="file" name="hero_image" accept="image/png,image/webp,image/jpeg" @change="previewHero($event)"
                            class="w-full text-sm text-slate-600 file:mr-4 file:min-h-[44px] file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer">
-                    <p class="text-xs text-slate-600 mt-1.5">Unggah file baru jika ingin mengganti foto hero transparan.</p>
+                    <p class="text-xs text-slate-600 mt-1.5">Unggah file baru jika ingin mengganti foto utama showroom.</p>
                     @error('hero_image') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                 </div>
 
+                @if(!empty($car->gallery_images) && is_array($car->gallery_images))
+                    <div>
+                        <span class="block text-xs font-bold uppercase text-slate-600 mb-2">Galeri Tersimpan (Centang untuk menghapus)</span>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                            @foreach($car->gallery_images as $idx => $imgPath)
+                                @php($resolvedUrl = \App\Models\Car::resolveImageUrl($imgPath))
+                                @if($resolvedUrl)
+                                    <label class="group relative rounded-xl border border-slate-200 bg-slate-50 p-1.5 cursor-pointer block">
+                                        <img src="{{ $resolvedUrl }}" alt="Galeri {{ $idx + 1 }}" class="w-full h-24 object-cover rounded-lg">
+                                        <span class="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-red-700 px-1">
+                                            <input type="checkbox" name="remove_gallery_images[]" value="{{ $imgPath }}" class="rounded border-red-300 text-red-600 focus:ring-red-600">
+                                            Hapus foto ini
+                                        </span>
+                                    </label>
+                                @endif
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
                 <div>
-                    <label for="edit_car_gallery_images" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Unggah Galeri Tambahan (Maks. 10 gambar)</label>
-                    <input id="edit_car_gallery_images" type="file" name="gallery_images[]" multiple accept="image/png,image/webp,image/jpeg"
+                    <label for="edit_car_gallery_images" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Unggah Galeri Tambahan (Maks. 10 gambar, 5MB/file)</label>
+                    <template x-if="galleryPreviews.length > 0">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+                            <template x-for="(g, i) in galleryPreviews" :key="i">
+                                <div class="rounded-xl border border-blue-200 bg-blue-50/40 p-1.5">
+                                    <img :src="g.url" :alt="g.name" class="w-full h-24 object-cover rounded-lg">
+                                    <p class="text-[11px] text-slate-600 truncate mt-1 px-1" x-text="g.name"></p>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                    <input id="edit_car_gallery_images" type="file" name="gallery_images[]" multiple accept="image/png,image/webp,image/jpeg" @change="previewGallery($event)"
                            class="w-full text-sm text-slate-600 file:mr-4 file:min-h-[44px] file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200 cursor-pointer">
+                    @error('gallery_images') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                     @error('gallery_images.*') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\TestDriveStatus;
 use App\Enums\UserRole;
 use App\Http\Requests\StoreTestDriveRequest;
+use App\Models\Promo;
 use App\Models\TestDrive;
 use App\Models\User;
 use App\Notifications\TestDriveRequestedNotification;
@@ -12,7 +13,9 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -24,8 +27,20 @@ class TestDriveController extends Controller
     {
         if (auth()->check()) {
             $this->authorize('create', TestDrive::class);
-            /** @var User $user */
-            $user = auth()->user();
+            /** @var User $authUser */
+            $authUser = auth()->user();
+
+            if ($authUser->isCustomer()) {
+                $user = $authUser;
+            } elseif (filled($request->input('customer_name'))) {
+                $user = User::resolveGuestCustomer(
+                    $request->input('customer_name'),
+                    $request->input('customer_phone'),
+                    $request->input('customer_email'),
+                );
+            } else {
+                $user = $authUser;
+            }
         } else {
             $user = User::resolveGuestCustomer(
                 $request->input('customer_name'),
@@ -35,6 +50,32 @@ class TestDriveController extends Controller
         }
 
         $validated = $request->validated();
+
+        $appliedPromo = null;
+        $rawPromoCode = strtoupper(trim((string) ($validated['promo_code'] ?? '')));
+        if ($rawPromoCode !== '') {
+            $appliedPromo = Promo::active()
+                ->whereRaw('UPPER(code) = ?', [$rawPromoCode])
+                ->first();
+
+            if (! $appliedPromo) {
+                throw ValidationException::withMessages([
+                    'promo_code' => 'Kode promo tidak ditemukan atau sudah berakhir.',
+                ]);
+            }
+
+            if ($appliedPromo->max_usage !== null && (int) $appliedPromo->used_count >= (int) $appliedPromo->max_usage) {
+                throw ValidationException::withMessages([
+                    'promo_code' => 'Kuota penggunaan kode promo ini sudah habis.',
+                ]);
+            }
+
+            if ($appliedPromo->car_id !== null && (int) $appliedPromo->car_id !== (int) $validated['car_id']) {
+                throw ValidationException::withMessages([
+                    'promo_code' => 'Kode promo ini tidak berlaku untuk unit mobil yang dipilih.',
+                ]);
+            }
+        }
 
         // Round-robin sales assignment
         $salesList = User::where('role', UserRole::Sales)->where('is_active', true)->get();
@@ -47,17 +88,31 @@ class TestDriveController extends Controller
             $imagePath = $request->file('driver_license_image')->store('licenses', 'local');
         }
 
-        $testDrive = TestDrive::create([
-            'customer_id' => $user->id,
-            'car_id' => $validated['car_id'],
-            'sales_id' => $assignedSales?->id,
-            'preferred_date' => $validated['preferred_date'],
-            'driver_license_id' => $validated['driver_license_id'],
-            'driver_license_image' => $imagePath,
-            'pickup_location' => $validated['pickup_location'] ?? null,
-            'status' => TestDriveStatus::Requested,
-            'sales_notes' => $validated['notes'] ?? null,
-        ]);
+        $notes = trim((string) ($validated['notes'] ?? ''));
+        if ($appliedPromo) {
+            $promoTag = "[Promo: {$appliedPromo->code} - {$appliedPromo->title}]";
+            $notes = $notes !== '' ? $promoTag."\n".$notes : $promoTag;
+        }
+
+        $testDrive = DB::transaction(function () use ($user, $validated, $assignedSales, $imagePath, $notes, $appliedPromo) {
+            if ($appliedPromo) {
+                $appliedPromo->increment('used_count');
+            }
+
+            return TestDrive::create([
+                'customer_id' => $user->id,
+                'car_id' => $validated['car_id'],
+                'sales_id' => $assignedSales?->id,
+                'preferred_date' => $validated['preferred_date'],
+                'driver_license_id' => $validated['driver_license_id'],
+                'driver_license_image' => $imagePath,
+                'pickup_location' => $validated['pickup_location'] ?? null,
+                'status' => TestDriveStatus::Requested,
+                'sales_notes' => $notes !== '' ? $notes : null,
+            ]);
+        });
+
+        $testDrive->loadMissing(['car', 'sales']);
 
         // Send notification to Sales
         if ($assignedSales) {
@@ -68,19 +123,47 @@ class TestDriveController extends Controller
 
         $ticketNumber = (string) $testDrive->ticket_number;
         $message = "Pengajuan test drive terkirim! Nomor tiket Anda: {$ticketNumber}";
+        $receiptUrl = route('ticket.receipt', ['ticket' => $ticketNumber]);
+        $pdfUrl = route('ticket.pdf', ['ticket' => $ticketNumber]);
+        $carLabel = $testDrive->car
+            ? trim($testDrive->car->brand.' '.$testDrive->car->model_name.' ('.$testDrive->car->year.')')
+            : 'Unit Showroom';
+
+        $summary = [
+            'type' => 'test_drive',
+            'type_label' => 'Pengajuan Test Drive',
+            'ticket_number' => $ticketNumber,
+            'customer_name' => $user->name,
+            'customer_phone' => $user->phone_number,
+            'title' => $carLabel,
+            'subtitle' => $appliedPromo ? "Promo {$appliedPromo->code} diterapkan" : 'Sesi Test Drive Showroom',
+            'plate_number' => null,
+            'schedule_formatted' => $testDrive->preferred_date->translatedFormat('d M Y • H:i').' WIB',
+            'location' => $testDrive->pickup_location ?: 'Showroom Pusat Dealer Pro',
+            'status_label' => $testDrive->status->label(),
+            'promo_code' => $appliedPromo?->code,
+            'sales_name' => $testDrive->sales !== null ? $testDrive->sales->name : 'Menunggu Konfirmasi Sales Executive',
+            'receipt_url' => $receiptUrl,
+            'pdf_url' => $pdfUrl,
+        ];
 
         if ($request->wantsJson()) {
             return response()->json([
                 'success' => true,
+                'type' => 'test_drive',
                 'ticket_number' => $ticketNumber,
                 'message' => $message,
+                'receipt_url' => $receiptUrl,
+                'pdf_url' => $pdfUrl,
+                'summary' => $summary,
                 'data' => $testDrive,
             ]);
         }
 
         return redirect()->back()
             ->with('success', $message)
-            ->with('booking_ticket', $ticketNumber);
+            ->with('booking_ticket', $ticketNumber)
+            ->with('booking_receipt', $summary);
     }
 
     /**

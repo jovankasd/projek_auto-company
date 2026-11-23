@@ -34,6 +34,7 @@ class User extends Authenticatable
 
     protected $attributes = [
         'is_active' => true,
+        'role' => UserRole::Customer->value,
     ];
 
     protected $fillable = [
@@ -129,16 +130,21 @@ class User extends Authenticatable
         if ($cleanEmail) {
             $existingByEmail = self::withTrashed()->where('email', $cleanEmail)->first();
             if ($existingByEmail) {
-                if ($existingByEmail->trashed()) {
-                    $existingByEmail->restore();
+                if ($existingByEmail->isCustomer()) {
+                    if ($existingByEmail->trashed()) {
+                        $existingByEmail->restore();
+                    }
+
+                    return $existingByEmail;
                 }
 
-                return $existingByEmail;
+                // Jangan pernah mengaitkan atau memulihkan akun staf internal saat guest booking
+                $cleanEmail = null;
             }
         }
 
         $digits = preg_replace('/\D+/', '', $cleanPhone) ?: '0000';
-        $generatedEmail = $cleanEmail ?: 'pelanggan.'.$digits.'.'.strtolower(Str::random(6)).'@guest.xyzmotors.id';
+        $generatedEmail = $cleanEmail ?: 'pelanggan.'.$digits.'.'.strtolower(Str::random(6)).'@guest.autocompany.id';
 
         return self::create([
             'name' => $cleanName,
@@ -148,6 +154,12 @@ class User extends Authenticatable
             'role' => UserRole::Customer,
             'is_active' => false,
         ]);
+    }
+
+    public function isGeneratedGuestEmail(): bool
+    {
+        return str_ends_with($this->email, '@guest.autocompany.id')
+            || str_ends_with($this->email, '@guest.xyzmotors.id');
     }
 
     public function revokeAccess(): void

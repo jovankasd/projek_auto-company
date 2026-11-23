@@ -32,7 +32,7 @@ class ServiceCompleted extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $url = url('/dashboard/services/'.$this->service->id);
+        $url = route('ticket.receipt', ['ticket' => $this->service->ticket_number]);
 
         return (new MailMessage)
             ->subject('Servis Selesai: '.$this->service->ticket_number)
@@ -41,8 +41,8 @@ class ServiceCompleted extends Notification implements ShouldQueue
             ->line('Tiket Servis: '.$this->service->ticket_number)
             ->line('Kendaraan: '.$this->service->vehicle_model.' ('.$this->service->vehicle_plate_number.')')
             ->line('Total Biaya: Rp'.number_format((float) $this->service->total_cost, 0, ',', '.'))
-            ->action('Lihat Rincian & Nota Servis', $url)
-            ->line('Kendaraan siap diambil di bengkel resmi AUTO COMPANY. Terima kasih atas kepercayaan Anda!');
+            ->action('Lihat Rincian & Cetak Nota', $url)
+            ->line('Kendaraan siap diambil di bengkel resmi Dealer Pro (AUTO COMPANY). Terima kasih atas kepercayaan Anda!');
     }
 
     /**
@@ -63,6 +63,8 @@ class ServiceCompleted extends Notification implements ShouldQueue
 
     public function toWhatsApp(object $notifiable): string
     {
-        return "Halo {$notifiable->name},\nServis kendaraan Anda ({$this->service->vehicle_model} - {$this->service->ticket_number}) telah selesai! Total biaya: Rp".number_format((float) $this->service->total_cost, 0, ',', '.').'. Kendaraan siap diambil. Rincian: '.url('/dashboard/services/'.$this->service->id);
+        $url = route('ticket.receipt', ['ticket' => $this->service->ticket_number]);
+
+        return "Halo {$notifiable->name},\nServis kendaraan Anda ({$this->service->vehicle_model} - {$this->service->ticket_number}) telah selesai! Total biaya: Rp".number_format((float) $this->service->total_cost, 0, ',', '.').'. Kendaraan siap diambil. Rincian & E-Ticket: '.$url;
     }
 }

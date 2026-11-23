@@ -33,9 +33,15 @@
                         Edit Unit
                     </a>
                 @endcan
-                <a href="{{ route('cars.public.show', $car) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 text-slate-800 text-xs sm:text-sm font-semibold hover:bg-slate-50 shadow-sm transition min-h-[44px]">
-                    Lihat di Showroom Publik
-                </a>
+                @if($car->is_available)
+                    <a href="{{ route('cars.public.show', $car) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-white border border-slate-200/80 text-slate-800 text-xs sm:text-sm font-semibold hover:bg-slate-50 shadow-sm transition min-h-[44px]">
+                        Lihat di Showroom Publik
+                    </a>
+                @else
+                    <span class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 text-xs sm:text-sm font-semibold min-h-[44px]" title="Aktifkan status Tersedia di Edit Unit untuk menampilkan di Showroom Publik">
+                        Arsip (Tidak Tampil Publik)
+                    </span>
+                @endif
             </div>
         </div>
 
@@ -48,12 +54,9 @@
                          class="w-full h-full object-contain hover:scale-105 transition-transform duration-500">
                 </div>
 
-                @if(!empty($car->gallery_images) && count($car->gallery_images) > 0)
+                @if(!empty($car->gallery_image_urls))
                     <div class="grid grid-cols-3 gap-3">
-                        @foreach($car->gallery_images as $img)
-                            @php
-                                $imgSrc = str_starts_with((string) $img, 'http') ? $img : asset($img);
-                            @endphp
+                        @foreach($car->gallery_image_urls as $imgSrc)
                             <div class="bg-white rounded-2xl border border-slate-200/80 aspect-video overflow-hidden shadow-sm">
                                 <img src="{{ $imgSrc }}"
                                      alt="Galeri {{ $car->brand }} {{ $car->model_name }}"

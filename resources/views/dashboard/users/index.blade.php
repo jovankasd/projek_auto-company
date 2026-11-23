@@ -3,8 +3,8 @@
         <!-- Header -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-                <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Manajemen Pengguna &amp; Staf</h1>
-                <p class="text-slate-600 text-sm mt-1">Kelola data akun customer, perwakilan sales, staf mekanik, dan super administrator.</p>
+                <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Manajemen Akun Staf</h1>
+                <p class="text-slate-600 text-sm mt-1">Kelola akun internal dealer: Owner, Kepala Cabang, Sales Executive, dan Teknisi Bengkel.</p>
             </div>
             <a href="{{ route('users.create') }}" class="inline-flex items-center justify-center min-h-[44px] gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-800 active:scale-[0.98] transition shadow-sm">
                 + Tambah Pengguna Baru

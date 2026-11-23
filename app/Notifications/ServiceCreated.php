@@ -32,16 +32,16 @@ class ServiceCreated extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $url = url('/dashboard/services/'.$this->service->id);
+        $url = route('ticket.receipt', ['ticket' => $this->service->ticket_number]);
 
         return (new MailMessage)
             ->subject('Booking Servis Diterima: '.$this->service->ticket_number)
             ->greeting('Halo, '.$notifiable->name.'!')
-            ->line('Booking servis berkala Anda telah berhasil kami terima.')
+            ->line('Booking servis berkala Anda telah berhasil kami terima di Dealer Pro (AUTO COMPANY).')
             ->line('Nomor Tiket: '.$this->service->ticket_number)
             ->line('Unit Kendaraan: '.$this->service->vehicle_model.' ('.$this->service->vehicle_plate_number.')')
             ->line('Jadwal: '.$this->service->service_date->translatedFormat('l, d F Y').' pukul '.sprintf('%02d:00', $this->service->slot_hour).' WIB')
-            ->action('Pantau Status Servis', $url)
+            ->action('Lihat & Cetak E-Ticket', $url)
             ->line('Tim kami akan segera memverifikasi dan menyiapkan slot pengerjaan Anda.');
     }
 
@@ -63,6 +63,8 @@ class ServiceCreated extends Notification implements ShouldQueue
 
     public function toWhatsApp(object $notifiable): string
     {
-        return "Halo {$notifiable->name},\nBooking servis Anda telah diterima dengan nomor tiket *{$this->service->ticket_number}* untuk unit {$this->service->vehicle_model} ({$this->service->vehicle_plate_number}). Jadwal: {$this->service->service_date->translatedFormat('d M Y')} jam ".sprintf('%02d:00', $this->service->slot_hour).' WIB. Pantau status servis di: '.url('/dashboard/services/'.$this->service->id);
+        $url = route('ticket.receipt', ['ticket' => $this->service->ticket_number]);
+
+        return "Halo {$notifiable->name},\nBooking servis Anda di Dealer Pro (AUTO COMPANY) telah diterima dengan nomor tiket *{$this->service->ticket_number}* untuk unit {$this->service->vehicle_model} ({$this->service->vehicle_plate_number}). Jadwal: {$this->service->service_date->translatedFormat('d M Y')} jam ".sprintf('%02d:00', $this->service->slot_hour).' WIB. Lihat & cetak E-Ticket: '.$url;
     }
 }

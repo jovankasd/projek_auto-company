@@ -21,6 +21,9 @@
                         </svg>
                         <span>Pelacakan Real-time</span>
                     </a>
+                    <a href="{{ route('ticket.receipt', ['ticket' => $service->ticket_number]) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[44px] rounded-xl bg-blue-50 text-blue-800 border border-blue-200 font-bold text-xs hover:bg-blue-100 transition">
+                        <span>Cetak E-Ticket / Nota</span>
+                    </a>
                 </div>
             </div>
 
@@ -98,7 +101,7 @@
                 <div>
                     <span class="text-xs uppercase text-slate-600 font-semibold">Pemilik / Pelanggan</span>
                     <p class="font-extrabold text-base text-slate-900 mt-1">{{ $service->customer?->name ?? '-' }}</p>
-                    <p class="text-xs text-slate-600">{{ $service->customer?->email ?? '-' }}</p>
+                    <p class="text-xs text-slate-600">{{ ($service->customer && ! $service->customer->isGeneratedGuestEmail()) ? $service->customer->email : 'Tamu Showroom' }}</p>
                     <p class="text-xs text-slate-600 font-mono">{{ $service->customer?->phone_number ?? '-' }}</p>
                 </div>
 
@@ -106,11 +109,11 @@
                     <span class="text-xs uppercase text-slate-600 font-semibold">Jadwal Kedatangan</span>
                     <p class="font-extrabold text-base text-slate-900 mt-1">{{ $service->service_date?->translatedFormat('l, d F Y') ?? '-' }}</p>
                     <p class="text-xs text-slate-600 tabular-nums">Pukul {{ sprintf('%02d:00', $service->slot_hour) }} WIB</p>
-                    <p class="text-xs text-slate-600 capitalize">Paket: {{ $service->service_type }}</p>
+                    <p class="text-xs text-slate-600">Paket: {{ $service->service_type_label }}</p>
                 </div>
 
                 <div>
-                    <span class="text-xs uppercase text-slate-600 font-semibold">Mekanik Bertugas</span>
+                    <span class="text-xs uppercase text-slate-600 font-semibold">Teknisi Bengkel</span>
                     <p class="font-extrabold text-base text-slate-900 mt-1">
                         {{ $service->mechanic ? $service->mechanic->name : 'Belum Ditugaskan' }}
                     </p>
@@ -120,17 +123,17 @@
                             <form method="POST" action="{{ route('services.assign', $service) }}" class="mt-3 flex flex-col gap-2">
                                 @csrf
                                 @method('PATCH')
-                                <label for="assign_mechanic_id" class="sr-only">Pilih Mekanik</label>
+                                <label for="assign_mechanic_id" class="sr-only">Pilih Teknisi Bengkel</label>
                                 <select id="assign_mechanic_id" name="assigned_mechanic_id" required class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium text-slate-800 bg-white focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                                    <option value="">-- Tugaskan Mekanik --</option>
+                                    <option value="">-- Tugaskan Teknisi --</option>
                                     @foreach($mechanics as $mechanic)
-                                        <option value="{{ $mechanic->id }}" @selected($service->mechanic_id === $mechanic->id)>
+                                        <option value="{{ $mechanic->id }}" @selected($service->assigned_mechanic_id === $mechanic->id)>
                                             {{ $mechanic->name }}
                                         </option>
                                     @endforeach
                                 </select>
                                 <button type="submit" class="inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">
-                                    Tugaskan Mekanik
+                                    Tugaskan Teknisi
                                 </button>
                             </form>
                         @endif
@@ -343,7 +346,7 @@
                         </div>
                         <div>
                             <label for="service_item_unit_price" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Harga Satuan (Rp)</label>
-                            <input id="service_item_unit_price" type="number" step="1000" min="0" name="unit_price" required placeholder="0"
+                            <input id="service_item_unit_price" type="number" step="1" min="0" name="unit_price" required placeholder="0"
                                    class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none font-mono tabular-nums">
                         </div>
                     </div>

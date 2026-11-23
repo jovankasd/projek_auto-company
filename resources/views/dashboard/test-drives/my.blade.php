@@ -6,7 +6,7 @@
                 <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Jadwal & Riwayat Test Drive</h1>
                 <p class="text-slate-600 text-sm mt-1">Daftar permohonan uji kemudi mobil impian Anda bersama perwakilan sales Dealer Pro.</p>
             </div>
-            <a href="{{ route('home') }}#showroom" class="inline-flex items-center justify-center min-h-[44px] gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-800 active:scale-[0.98] transition shadow-sm">
+            <a href="{{ route('home') }}#main-showroom" class="inline-flex items-center justify-center min-h-[44px] gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-800 active:scale-[0.98] transition shadow-sm">
                 + Ajukan Test Drive Baru
             </a>
         </div>
@@ -22,7 +22,7 @@
                     </div>
                     <h3 class="text-base font-bold text-slate-900">Belum Ada Pengajuan Test Drive</h3>
                     <p class="text-sm text-slate-600 mt-1">Rasakan sensasi berkendara lini mobil premium Dealer Pro langsung di jalan raya.</p>
-                    <a href="{{ route('home') }}#showroom" class="mt-4 inline-flex items-center gap-1.5 min-h-[44px] px-4 font-bold text-sm text-slate-900 hover:underline">
+                    <a href="{{ route('home') }}#main-showroom" class="mt-4 inline-flex items-center gap-1.5 min-h-[44px] px-4 font-bold text-sm text-slate-900 hover:underline">
                         <span>Pilih Mobil di Showroom</span>
                         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />

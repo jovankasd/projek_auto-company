@@ -40,6 +40,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read User $customer
  * @property-read User|null $mechanic
+ * @property-read string $service_type_label
  * @property-read Collection<int, ServiceItem> $items
  * @property-read Collection<int, ServiceStatusLog> $statusLogs
  */
@@ -130,6 +131,24 @@ class Service extends Model
     {
         return Attribute::make(
             get: fn () => $this->status->color(),
+        );
+    }
+
+    public static function formatServiceType(?string $type): string
+    {
+        return match ($type) {
+            'regular' => 'Servis Berkala / Tune-Up',
+            'major' => 'Servis Besar (Major)',
+            'inspection' => 'Pemeriksaan / Inspeksi',
+            'warranty' => 'Garansi & Pemasangan',
+            default => ucfirst((string) $type),
+        };
+    }
+
+    protected function serviceTypeLabel(): Attribute
+    {
+        return Attribute::make(
+            get: fn () => self::formatServiceType($this->service_type),
         );
     }
 

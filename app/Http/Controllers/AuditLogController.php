@@ -14,7 +14,7 @@ class AuditLogController extends Controller
     public function index(Request $request): View
     {
         if (! auth()->user()->isSuperAdmin()) {
-            abort(403, 'Hanya Super Admin yang dapat mengakses audit log.');
+            abort(403, 'Hanya Kepala Cabang yang dapat mengakses audit log.');
         }
 
         $query = AuditLog::with('user');

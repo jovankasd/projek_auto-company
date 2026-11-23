@@ -6,11 +6,26 @@
                 <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Manajemen Suku Cadang (Sparepart)</h1>
                 <p class="text-slate-600 text-sm mt-1">Kelola inventaris suku cadang, pantau stok minimum, kompatibilitas kendaraan, dan harga suku cadang.</p>
             </div>
-            @can('create', App\Models\SparePart::class)
-                <a href="{{ route('spare-parts.create') }}" class="inline-flex items-center justify-center min-h-[44px] gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-800 active:scale-[0.98] transition shadow-sm">
-                    + Tambah Suku Cadang Baru
-                </a>
-            @endcan
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs">
+                    <a href="{{ route('spare-parts.index') }}"
+                       class="min-h-[38px] inline-flex items-center px-3.5 py-1.5 rounded-lg font-bold transition {{ empty($showTrashed) ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
+                        Aktif
+                    </a>
+                    <a href="{{ route('spare-parts.index', ['trashed' => 1]) }}"
+                       class="min-h-[38px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg font-bold transition {{ !empty($showTrashed) ? 'bg-white text-red-700 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
+                        <span>Arsip Dihapus</span>
+                        @if(($trashedCount ?? 0) > 0)
+                            <span class="px-1.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-extrabold">{{ $trashedCount }}</span>
+                        @endif
+                    </a>
+                </div>
+                @can('create', App\Models\SparePart::class)
+                    <a href="{{ route('spare-parts.create') }}" class="inline-flex items-center justify-center min-h-[44px] gap-2 bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-slate-800 active:scale-[0.98] transition shadow-sm">
+                        + Tambah Suku Cadang Baru
+                    </a>
+                @endcan
+            </div>
         </div>
 
         <!-- Filter & Search Bar -->
@@ -126,23 +141,35 @@
                                     </td>
                                     <td class="p-4 sm:p-5 text-right">
                                         <div class="inline-flex items-center justify-end gap-2">
-                                            <a href="{{ route('spare-parts.show', $part) }}" class="inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold hover:bg-slate-200 transition">
-                                                Lihat
-                                            </a>
-                                            @can('update', $part)
-                                                <a href="{{ route('spare-parts.edit', $part) }}" class="inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 transition">
-                                                    Edit
+                                            @if(!empty($showTrashed))
+                                                @can('restore', $part)
+                                                    <form action="{{ route('spare-parts.restore', $part->slug) }}" method="POST" class="inline">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <button type="submit" class="inline-flex items-center justify-center min-h-[44px] px-3.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 transition">
+                                                            Pulihkan
+                                                        </button>
+                                                    </form>
+                                                @endcan
+                                            @else
+                                                <a href="{{ route('spare-parts.show', $part) }}" class="inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold hover:bg-slate-200 transition">
+                                                    Lihat
                                                 </a>
-                                            @endcan
-                                            @can('delete', $part)
-                                                <form action="{{ route('spare-parts.destroy', $part) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus suku cadang ini?')">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-bold hover:bg-red-100 transition">
-                                                        Hapus
-                                                    </button>
-                                                </form>
-                                            @endcan
+                                                @can('update', $part)
+                                                    <a href="{{ route('spare-parts.edit', $part) }}" class="inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 transition">
+                                                        Edit
+                                                    </a>
+                                                @endcan
+                                                @can('delete', $part)
+                                                    <form action="{{ route('spare-parts.destroy', $part) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus suku cadang ini?')">
+                                                        @csrf
+                                                        @method('DELETE')
+                                                        <button type="submit" class="inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-xl bg-red-50 text-red-700 text-xs font-bold hover:bg-red-100 transition">
+                                                            Hapus
+                                                        </button>
+                                                    </form>
+                                                @endcan
+                                            @endif
                                         </div>
                                     </td>
                                 </tr>
@@ -174,23 +201,35 @@
                                 </span>
                             </div>
                             <div class="flex flex-wrap items-center gap-2 pt-1">
-                                <a href="{{ route('spare-parts.show', $part) }}" class="flex-1 inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold hover:bg-slate-200 transition">
-                                    Lihat
-                                </a>
-                                @can('update', $part)
-                                    <a href="{{ route('spare-parts.edit', $part) }}" class="flex-1 inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 transition">
-                                        Edit
+                                @if(!empty($showTrashed))
+                                    @can('restore', $part)
+                                        <form action="{{ route('spare-parts.restore', $part->slug) }}" method="POST" class="w-full">
+                                            @csrf
+                                            @method('PATCH')
+                                            <button type="submit" class="w-full inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold hover:bg-emerald-100 transition">
+                                                Pulihkan Suku Cadang
+                                            </button>
+                                        </form>
+                                    @endcan
+                                @else
+                                    <a href="{{ route('spare-parts.show', $part) }}" class="flex-1 inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold hover:bg-slate-200 transition">
+                                        Lihat
                                     </a>
-                                @endcan
-                                @can('delete', $part)
-                                    <form action="{{ route('spare-parts.destroy', $part) }}" method="POST" class="flex-1" onsubmit="return confirm('Yakin ingin menghapus suku cadang ini?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="w-full inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl bg-red-50 text-red-700 text-xs font-bold hover:bg-red-100 transition">
-                                            Hapus
-                                        </button>
-                                    </form>
-                                @endcan
+                                    @can('update', $part)
+                                        <a href="{{ route('spare-parts.edit', $part) }}" class="flex-1 inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl bg-blue-50 text-blue-700 text-xs font-bold hover:bg-blue-100 transition">
+                                            Edit
+                                        </a>
+                                    @endcan
+                                    @can('delete', $part)
+                                        <form action="{{ route('spare-parts.destroy', $part) }}" method="POST" class="flex-1" onsubmit="return confirm('Yakin ingin menghapus suku cadang ini?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="w-full inline-flex items-center justify-center min-h-[44px] px-3 py-2 rounded-xl bg-red-50 text-red-700 text-xs font-bold hover:bg-red-100 transition">
+                                                Hapus
+                                            </button>
+                                        </form>
+                                    @endcan
+                                @endif
                             </div>
                         </div>
                     @endforeach

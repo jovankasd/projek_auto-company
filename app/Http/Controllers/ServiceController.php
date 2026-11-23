@@ -127,6 +127,10 @@ class ServiceController extends Controller
             $service->recommendation = $validated['recommendation'];
         }
 
+        if (auth()->user()?->isMekanik() && is_null($service->assigned_mechanic_id)) {
+            $service->assigned_mechanic_id = auth()->id();
+        }
+
         $service->status_change_notes = $validated['notes'] ?? "Status diubah menjadi {$nextStatus->label()} oleh ".auth()->user()->name;
         $service->status = $nextStatus;
         $service->save();
@@ -334,7 +338,7 @@ class ServiceController extends Controller
         $this->authorize('assignMechanic', $service);
 
         if (in_array($service->status, [ServiceStatus::Completed, ServiceStatus::Cancelled], true)) {
-            abort(422, 'Tidak dapat menugaskan mekanik pada servis yang telah selesai atau dibatalkan.');
+            abort(422, 'Tidak dapat menugaskan Teknisi Bengkel pada servis yang telah selesai atau dibatalkan.');
         }
 
         $validated = $request->validate([
@@ -344,12 +348,12 @@ class ServiceController extends Controller
                 function ($attribute, $value, $fail) {
                     $mechanic = User::find($value);
                     if (! $mechanic || $mechanic->role !== UserRole::Mekanik || ! $mechanic->is_active) {
-                        $fail('Pengguna yang dipilih bukan mekanik aktif.');
+                        $fail('Pengguna yang dipilih bukan Teknisi Bengkel aktif.');
                     }
                 },
             ],
         ], [
-            'assigned_mechanic_id.required' => 'Pilih mekanik yang akan ditugaskan.',
+            'assigned_mechanic_id.required' => 'Pilih Teknisi Bengkel yang akan ditugaskan.',
         ]);
 
         $mechanic = User::findOrFail($validated['assigned_mechanic_id']);
@@ -357,14 +361,14 @@ class ServiceController extends Controller
 
         // Jika status masih pending, transisikan ke confirmed
         if ($service->status === ServiceStatus::Pending) {
-            $service->status_change_notes = "Mekanik {$mechanic->name} ditugaskan oleh Super Admin.";
+            $service->status_change_notes = "Teknisi Bengkel {$mechanic->name} ditugaskan oleh Kepala Cabang.";
             $service->status = ServiceStatus::Confirmed;
             $service->confirmed_at = now();
         }
 
         $service->save();
 
-        $message = "Mekanik {$mechanic->name} berhasil ditugaskan untuk tiket {$service->ticket_number}.";
+        $message = "Teknisi Bengkel {$mechanic->name} berhasil ditugaskan untuk tiket {$service->ticket_number}.";
 
         if ($request->wantsJson()) {
             return response()->json([

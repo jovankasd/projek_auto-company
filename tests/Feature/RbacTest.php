@@ -28,13 +28,14 @@ test('mekanik cannot access sales or master data catalog', function () {
     $this->actingAs($mechanic)->get('/dashboard/users')->assertStatus(403);
 });
 
-test('sales can access cars catalog and promos but cannot access user management', function () {
+test('sales can access cars catalog and promos but cannot access spare parts or user management', function () {
     $sales = User::factory()->create([
         'role' => UserRole::Sales,
     ]);
 
     $this->actingAs($sales)->get('/dashboard/cars')->assertStatus(200);
     $this->actingAs($sales)->get('/dashboard/promos')->assertStatus(200);
+    $this->actingAs($sales)->get('/dashboard/spare-parts')->assertStatus(403);
     $this->actingAs($sales)->get('/dashboard/users')->assertStatus(403);
     $this->actingAs($sales)->get('/dashboard/reports')->assertStatus(403);
 });

@@ -53,14 +53,26 @@
     <x-font-head />
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/showroom.js'])
 </head>
+@php
+    $bookingOpenHour = (int) \App\Models\Setting::get('booking.open_hour', 8);
+    $bookingCloseHour = (int) \App\Models\Setting::get('booking.close_hour', 17);
+    if ($bookingCloseHour < $bookingOpenHour) {
+        $bookingOpenHour = 8;
+        $bookingCloseHour = 17;
+    }
+    $bookingMaxPerSlot = (int) \App\Models\Setting::get('booking.max_per_slot', 3);
+    $showGuestContactInputs = ! auth()->check() || ! auth()->user()->isCustomer();
+@endphp
 <body class="min-h-full bg-slate-50 font-sans text-slate-900 antialiased overflow-x-hidden selection:bg-blue-600 selection:text-white"
       x-data="showroomApp({
           initialModal: @js(session('open_modal')),
           pendingTestDrive: @js($pendingTestDrive ?? null),
           pendingServiceBooking: @js($pendingServiceBooking ?? null),
+          defaultSlotHour: {{ $bookingOpenHour }},
+          initialReceipt: @js(session('booking_receipt')),
           carNames: @js($cars->mapWithKeys(fn ($c) => [$c->id => $c->brand . ' ' . $c->model_name]))
       })"
-      :class="{ 'overflow-hidden': testDriveModalOpen || serviceModalOpen }">
+      :class="{ 'overflow-hidden': testDriveModalOpen || serviceModalOpen || createdTicketModalOpen }">
 
     <!-- Accessibility: Skip to Content (WCAG 2.1 AA) -->
     <a href="#main-showroom"
@@ -792,7 +804,7 @@
                     <div class="p-6 bg-slate-50/90 border-t border-slate-200/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
                         <div class="text-xs text-slate-600">
                             <span class="block font-bold text-slate-900 uppercase tracking-wider">Jam Operasional Bengkel</span>
-                            <span class="font-mono tabular-nums">Senin - Sabtu / 08:00 - 17:00 WIB</span>
+                            <span class="font-mono tabular-nums">Senin - Sabtu / {{ sprintf('%02d:00 - %02d:00 WIB', $bookingOpenHour, $bookingCloseHour) }}</span>
                         </div>
                         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                             <a href="#lacak-tiket"
@@ -810,36 +822,157 @@
             </div>
 
             <!-- Panel Lacak Status Booking & Progres Servis (Tanpa Login) -->
-            <div id="lacak-tiket" class="scroll-mt-24 rounded-3xl border border-slate-200/80 bg-white shadow-sm p-6 sm:p-8">
+            <div id="lacak-tiket" class="scroll-mt-24 mt-10 rounded-3xl border border-slate-200/80 bg-white shadow-sm p-6 sm:p-8 space-y-6">
                 <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     <div class="max-w-xl">
                         <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 border border-blue-200/80 text-[11px] font-bold uppercase tracking-wider text-blue-700">
-                            Live Ticket Tracker
+                            Live Ticket Tracker &amp; E-Ticket
                         </span>
                         <h3 class="mt-2 font-display text-xl sm:text-2xl font-bold text-slate-900">
                             Cek Status Booking Test Drive &amp; Progres Servis
                         </h3>
                         <p class="mt-1 text-sm text-slate-600">
-                            Masukkan nomor tiket yang Anda terima saat reservasi (contoh: <span class="font-mono font-semibold text-slate-800">SRV-20261115-0001</span> atau <span class="font-mono font-semibold text-slate-800">TD-20261115-0001</span>) untuk memantau status terkini secara langsung.
+                            Masukkan nomor tiket reservasi (contoh: <span class="font-mono font-semibold text-slate-800">SRV-20261115-0001</span> atau <span class="font-mono font-semibold text-slate-800">TD-20261115-0001</span>), atau cari kembali tiket Anda dengan nomor HP jika lupa kode.
                         </p>
                     </div>
 
-                    <form @submit.prevent="lookupTicket()" class="w-full lg:w-auto flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-                        <label for="ticket_lookup_input" class="sr-only">Nomor Tiket Reservasi</label>
-                        <input id="ticket_lookup_input"
-                               name="ticket"
-                               type="text"
-                               x-model="ticketQuery"
-                               @input="ticketQuery = $event.target.value.toUpperCase()"
-                               placeholder="Masukkan Nomor Tiket (SRV-... / TD-...)"
-                               class="w-full sm:w-80 min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white text-slate-900 font-mono text-sm uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition">
-                        <button type="submit"
-                                :disabled="ticketLoading"
-                                class="min-h-[48px] px-6 py-3 rounded-xl bg-slate-900 hover:bg-blue-600 text-white text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 shadow-sm hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 shrink-0">
-                            <span x-show="!ticketLoading">Cek Status Tiket</span>
-                            <span x-show="ticketLoading" x-cloak>Mencari...</span>
+                    <!-- Switcher Tab: Cek Kode vs Lupa Nomor Tiket -->
+                    <div class="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200/80 self-start lg:self-center shrink-0">
+                        <button type="button"
+                                @click="trackerMode = 'code'"
+                                :class="trackerMode === 'code' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+                                class="px-4 py-2 rounded-xl text-xs font-bold transition">
+                            Punya Kode Tiket
                         </button>
+                        <button type="button"
+                                @click="trackerMode = 'recover'"
+                                :class="trackerMode === 'recover' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'"
+                                class="px-4 py-2 rounded-xl text-xs font-bold transition">
+                            Lupa Nomor Tiket?
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mode 1: Input Kode Tiket -->
+                <form x-show="trackerMode === 'code'" @submit.prevent="lookupTicket()" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <label for="ticket_lookup_input" class="sr-only">Nomor Tiket Reservasi</label>
+                    <input id="ticket_lookup_input"
+                           name="ticket"
+                           type="text"
+                           x-model="ticketQuery"
+                           @input="ticketQuery = $event.target.value.toUpperCase()"
+                           placeholder="Masukkan Nomor Tiket (SRV-... / TD-...)"
+                           class="flex-1 min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white text-slate-900 font-mono text-sm uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition">
+                    <button type="submit"
+                            :disabled="ticketLoading"
+                            class="min-h-[48px] px-6 py-3 rounded-xl bg-slate-900 hover:bg-blue-600 text-white text-xs sm:text-sm font-bold uppercase tracking-wider transition-all duration-200 shadow-sm hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 shrink-0">
+                        <span x-show="!ticketLoading">Cek Status Tiket</span>
+                        <span x-show="ticketLoading" x-cloak>Mencari...</span>
+                    </button>
+                </form>
+
+                <!-- Mode 2: Lupa Nomor Tiket (Cari dengan Nomor HP / Plat) -->
+                <div x-show="trackerMode === 'recover'" x-cloak class="space-y-4">
+                    <form @submit.prevent="findTicketsByPhone()" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                        <div class="sm:col-span-5">
+                            <label for="recover_phone_input" class="sr-only">Nomor WhatsApp / HP</label>
+                            <input id="recover_phone_input"
+                                   type="tel"
+                                   x-model="recoverPhone"
+                                   placeholder="Nomor HP/WA saat mendaftar (cth: 0812...)"
+                                   required
+                                   class="w-full min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition">
+                        </div>
+                        <div class="sm:col-span-4">
+                            <label for="recover_plate_input" class="sr-only">Plat Nomor (Opsional)</label>
+                            <input id="recover_plate_input"
+                                   type="text"
+                                   x-model="recoverPlate"
+                                   @input="recoverPlate = $event.target.value.toUpperCase()"
+                                   placeholder="Plat Nomor (opsional, cth: B 1234 XYZ)"
+                                   class="w-full min-h-[48px] px-4 py-3 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white text-slate-900 font-mono text-sm uppercase focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition">
+                        </div>
+                        <div class="sm:col-span-3">
+                            <button type="submit"
+                                    :disabled="recoverLoading"
+                                    class="w-full min-h-[48px] px-5 py-3 rounded-xl bg-blue-600 hover:bg-slate-900 text-white text-xs font-bold uppercase tracking-wider transition shadow-sm disabled:opacity-50">
+                                <span x-show="!recoverLoading">Temukan Tiket Saya</span>
+                                <span x-show="recoverLoading" x-cloak>Mencari...</span>
+                            </button>
+                        </div>
                     </form>
+
+                    <div x-show="recoverMessage" x-cloak class="rounded-xl px-4 py-3 text-xs font-semibold"
+                         :class="recoveredTickets.length > 0 ? 'bg-emerald-50 border border-emerald-200 text-emerald-800' : 'bg-amber-50 border border-amber-200 text-amber-800'"
+                         x-text="recoverMessage"></div>
+
+                    <div x-show="recoveredTickets.length > 0" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <template x-for="item in recoveredTickets" :key="item.ticket_number">
+                            <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/80 flex flex-col justify-between gap-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <span class="inline-block font-mono text-sm font-black text-blue-700" x-text="item.ticket_number"></span>
+                                        <p class="text-xs font-bold text-slate-900 mt-0.5" x-text="item.title"></p>
+                                        <p class="text-[11px] text-slate-500 mt-0.5" x-text="item.schedule_formatted + ' • ' + item.customer_name_masked"></p>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[10px] font-bold uppercase text-slate-700 shrink-0" x-text="item.status_label"></span>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/80">
+                                    <button type="button"
+                                            @click="selectSavedTicket(item.ticket_number)"
+                                            class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-[11px] font-bold transition">
+                                        Lacak Status
+                                    </button>
+                                    <a :href="item.receipt_url + '?print=1'" target="_blank" rel="noopener noreferrer"
+                                       class="px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-bold transition">
+                                        Cetak E-Ticket
+                                    </a>
+                                    <a :href="item.pdf_url"
+                                       class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-bold transition">
+                                        PDF
+                                    </a>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+
+                <!-- Tiket Tersimpan Otomatis di Perangkat Ini (Anti-Lupa) -->
+                <div x-show="savedTickets.length > 0" x-cloak class="rounded-2xl bg-blue-50/60 border border-blue-100 p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-blue-950">Tiket Tersimpan di Perangkat Ini</span>
+                        </div>
+                        <button type="button" @click="clearSavedTickets()" class="text-[11px] font-semibold text-slate-500 hover:text-red-600 transition">
+                            Bersihkan Riwayat
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        <template x-for="saved in savedTickets" :key="saved.ticket_number">
+                            <div class="bg-white rounded-xl border border-blue-200/70 p-3 flex flex-col justify-between gap-2 shadow-xs">
+                                <div>
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-mono text-xs font-black text-blue-700" x-text="saved.ticket_number"></span>
+                                        <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 text-slate-600" x-text="saved.type_label || (saved.type === 'service' ? 'Servis' : 'Test Drive')"></span>
+                                    </div>
+                                    <p class="text-xs font-semibold text-slate-800 truncate mt-1" x-text="saved.title || 'Reservasi Dealer Pro'"></p>
+                                    <p x-show="saved.schedule_formatted" class="text-[11px] text-slate-500 truncate" x-text="saved.schedule_formatted"></p>
+                                </div>
+                                <div class="flex items-center gap-1.5 pt-1.5 border-t border-slate-100">
+                                    <button type="button" @click="selectSavedTicket(saved.ticket_number)"
+                                            class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-[11px] font-bold text-center transition">
+                                        Lacak
+                                    </button>
+                                    <a :href="(saved.receipt_url || ('/tiket/' + encodeURIComponent(saved.ticket_number) + '/bukti')) + '?print=1'"
+                                       target="_blank" rel="noopener noreferrer"
+                                       class="flex-1 px-2.5 py-1.5 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-bold text-center transition">
+                                        Cetak Bukti
+                                    </a>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
                 </div>
 
                 <!-- Pesan Error Pencarian Tiket -->
@@ -863,14 +996,27 @@
                                 Pemesan: <strong class="text-slate-900" x-text="ticketResult?.customer_name"></strong>
                             </p>
                         </div>
-                        <div class="w-full sm:w-56">
-                            <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1.5">
-                                <span>Progres Tahapan</span>
-                                <span class="font-mono" x-text="(ticketResult?.progress_percent ?? 0) + '%'"></span>
+                        <div class="w-full sm:w-auto flex flex-col sm:items-end gap-3">
+                            <div class="w-full sm:w-56">
+                                <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-1.5">
+                                    <span>Progres Tahapan</span>
+                                    <span class="font-mono" x-text="(ticketResult?.progress_percent ?? 0) + '%'"></span>
+                                </div>
+                                <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                                    <div class="h-full bg-blue-600 rounded-full transition-all duration-500"
+                                         :style="'width: ' + (ticketResult?.progress_percent ?? 0) + '%'"></div>
+                                </div>
                             </div>
-                            <div class="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
-                                <div class="h-full bg-blue-600 rounded-full transition-all duration-500"
-                                     :style="'width: ' + (ticketResult?.progress_percent ?? 0) + '%'"></div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <a :href="(ticketResult?.receipt_url || ('/tiket/' + encodeURIComponent(ticketResult?.ticket_number || '') + '/bukti')) + '?print=1'"
+                                   target="_blank" rel="noopener noreferrer"
+                                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold uppercase tracking-wider transition shadow-sm">
+                                    Cetak E-Ticket
+                                </a>
+                                <a :href="ticketResult?.pdf_url || ('/tiket/' + encodeURIComponent(ticketResult?.ticket_number || '') + '/pdf')"
+                                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold uppercase tracking-wider transition shadow-sm">
+                                    Unduh PDF
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -1149,9 +1295,13 @@
 
             <form action="{{ route('test-drive.store') }}" method="POST" @submit.prevent="submitTestDrive" class="mt-6 space-y-4" enctype="multipart/form-data">
                 @csrf
-                <input type="hidden" name="car_id" :value="testDriveForm.car_id">
 
-                @guest
+                @if($showGuestContactInputs)
+                    @auth
+                        <div class="px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800 font-medium">
+                            Mode Staf ({{ auth()->user()->role->label() }}): masukkan data pelanggan walk-in di bawah ini.
+                        </div>
+                    @endauth
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="space-y-1.5">
                             <label for="td_customer_name" class="block text-sm font-semibold text-slate-700">Nama Lengkap <span class="text-red-600">*</span></label>
@@ -1174,12 +1324,17 @@
                                    class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200/90 bg-white text-slate-900 shadow-sm focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 focus:outline-none text-sm transition">
                         </div>
                     </div>
-                @endguest
+                @endif
 
-                <!-- Pilihan Mobil jika belum terpilih -->
-                <div x-show="!testDriveForm.car_id" class="space-y-1.5">
-                    <label for="td_select_car" class="block text-sm font-semibold text-slate-700">Pilih Model Mobil <span class="text-red-600">*</span></label>
-                    <select id="td_select_car" x-model="testDriveForm.car_id" class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200/90 bg-white text-slate-900 shadow-sm focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 focus:outline-none text-sm">
+                <!-- Pilihan Mobil (selalu terlihat agar pelanggan bisa mengecek atau mengganti unit) -->
+                <div class="space-y-1.5">
+                    <label for="td_select_car" class="block text-sm font-semibold text-slate-700">Unit Mobil Test Drive <span class="text-red-600">*</span></label>
+                    <select id="td_select_car"
+                            name="car_id"
+                            x-model="testDriveForm.car_id"
+                            @change="syncSelectedCarName()"
+                            required
+                            class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200/90 bg-white text-slate-900 shadow-sm focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 focus:outline-none text-sm">
                         <option value="">-- Pilih Mobil --</option>
                         @foreach ($cars as $car)
                             <option value="{{ $car->id }}">{{ $car->brand }} {{ $car->model_name }} ({{ $car->year }})</option>
@@ -1322,7 +1477,12 @@
             <form action="{{ route('service-booking.store') }}" method="POST" @submit.prevent="submitServiceBooking" class="mt-6 space-y-4">
                 @csrf
 
-                @guest
+                @if($showGuestContactInputs)
+                    @auth
+                        <div class="px-3.5 py-2 rounded-xl bg-blue-50 border border-blue-200 text-xs text-blue-800 font-medium">
+                            Mode Staf ({{ auth()->user()->role->label() }}): masukkan data pemilik kendaraan di bawah ini.
+                        </div>
+                    @endauth
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div class="space-y-1.5">
                             <label for="srv_customer_name" class="block text-sm font-semibold text-slate-700">Nama Lengkap Pemilik <span class="text-red-600">*</span></label>
@@ -1345,7 +1505,7 @@
                                    class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200/90 bg-white text-slate-900 shadow-sm focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 focus:outline-none text-sm transition">
                         </div>
                     </div>
-                @endguest
+                @endif
 
                 <!-- Nomor Plat Kendaraan -->
                 <div class="space-y-1.5">
@@ -1418,18 +1578,32 @@
                     </div>
                 </div>
 
-                <!-- Tanggal & Jam Servis -->
-                <div class="space-y-1.5">
-                    <label for="srv_date" class="block text-sm font-semibold text-slate-700">Tanggal &amp; Jam Kedatangan <span class="text-red-600">*</span></label>
-                    <input type="datetime-local"
-                           id="srv_date"
-                           name="service_date"
-                           x-model="serviceForm.service_date"
-                           :min="minDate"
-                           required
-                           class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200/90 bg-white text-slate-900 shadow-sm focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 focus:outline-none text-sm transition">
-                    <p class="text-[11px] text-slate-600">Jam operasional: 08:00 - 17:00 WIB (Maks 3 kendaraan per slot jam).</p>
+                <!-- Tanggal & Slot Jam Servis -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="space-y-1.5">
+                        <label for="srv_date" class="block text-sm font-semibold text-slate-700">Tanggal Kedatangan <span class="text-red-600">*</span></label>
+                        <input type="date"
+                               id="srv_date"
+                               name="service_date"
+                               x-model="serviceForm.service_date"
+                               min="{{ date('Y-m-d') }}"
+                               required
+                               class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200/90 bg-white text-slate-900 shadow-sm focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 focus:outline-none text-sm transition">
+                    </div>
+                    <div class="space-y-1.5">
+                        <label for="srv_slot_hour" class="block text-sm font-semibold text-slate-700">Slot Jam Servis <span class="text-red-600">*</span></label>
+                        <select id="srv_slot_hour"
+                                name="slot_hour"
+                                x-model="serviceForm.slot_hour"
+                                required
+                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200/90 bg-white text-slate-900 shadow-sm focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 focus:outline-none text-sm transition">
+                            @for($h = $bookingOpenHour; $h <= $bookingCloseHour; $h++)
+                                <option value="{{ $h }}">{{ sprintf('%02d:00 WIB', $h) }}</option>
+                            @endfor
+                        </select>
+                    </div>
                 </div>
+                <p class="text-[11px] text-slate-600 -mt-2">Jam operasional: {{ sprintf('%02d:00 - %02d:00 WIB', $bookingOpenHour, $bookingCloseHour) }} (Maks {{ $bookingMaxPerSlot }} kendaraan per slot jam).</p>
 
                 <!-- Keluhan Kendaraan -->
                 <div class="space-y-1.5">
@@ -1460,7 +1634,7 @@
         </div>
     </div>
 
-    <!-- Modal 3: Bukti Nomor Tiket Reservasi -->
+    <!-- Modal 3: E-Ticket Bukti Reservasi Siap Cetak -->
     <div x-show="createdTicketModalOpen"
          x-cloak
          class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
@@ -1469,33 +1643,88 @@
          aria-labelledby="ticket-proof-title"
          @keydown.escape.window="createdTicketModalOpen = false">
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" @click="createdTicketModalOpen = false"></div>
-        <div class="relative w-full max-w-md rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-200/80 z-10 text-center space-y-5">
-            <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                </svg>
-            </div>
-            <div>
-                <h2 id="ticket-proof-title" class="font-display text-xl font-bold text-slate-900">Reservasi Berhasil Tercatat</h2>
-                <p class="mt-1 text-xs text-slate-600">
-                    Simpan nomor tiket di bawah ini untuk memantau status persetujuan dan progres pengerjaan kendaraan Anda kapan saja.
-                </p>
-            </div>
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/90 space-y-2">
-                <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500">Nomor Tiket Resmi Anda</span>
-                <span class="block font-mono text-xl sm:text-2xl font-extrabold tracking-wider text-blue-700 select-all" x-text="createdTicketNumber"></span>
-            </div>
-            <div class="flex flex-col sm:flex-row gap-2.5">
-                <button type="button"
-                        @click="copyTicketNumber(createdTicketNumber)"
-                        class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold uppercase tracking-wider transition">
-                    Salin Nomor Tiket
+        <div class="relative w-full max-w-lg rounded-3xl bg-white shadow-2xl border border-slate-200/80 z-10 overflow-hidden my-auto">
+            <div class="bg-slate-900 text-white px-6 py-5 flex items-start justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="text-[10px] font-bold uppercase tracking-[0.18em] text-blue-300" x-text="createdReceipt?.type_label || 'E-Ticket Resmi Dealer Pro'"></span>
+                        <h2 id="ticket-proof-title" class="font-display text-lg font-extrabold text-white">Reservasi Berhasil Tercatat</h2>
+                    </div>
+                </div>
+                <button type="button" @click="createdTicketModalOpen = false" class="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition" aria-label="Tutup modal">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
-                <button type="button"
-                        @click="trackCreatedTicket()"
-                        class="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-slate-900 text-white text-xs font-bold uppercase tracking-wider transition shadow-sm">
-                    Cek Status Sekarang
-                </button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div class="p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center space-y-1.5">
+                    <span class="block text-[10px] font-bold uppercase tracking-[0.18em] text-slate-500">Nomor Tiket Resmi Anda</span>
+                    <span class="block font-mono text-2xl sm:text-3xl font-black tracking-wider text-blue-700 select-all" x-text="createdTicketNumber"></span>
+                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-semibold text-emerald-800">
+                        <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                        Tersimpan otomatis di perangkat ini
+                    </div>
+                </div>
+
+                <template x-if="createdReceipt">
+                    <dl class="grid grid-cols-2 gap-3 text-xs bg-slate-50/70 rounded-2xl p-4 border border-slate-200/80">
+                        <div>
+                            <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Nama Pelanggan</dt>
+                            <dd class="font-bold text-slate-900 mt-0.5" x-text="createdReceipt.customer_name || '-'"></dd>
+                        </div>
+                        <div>
+                            <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Jadwal</dt>
+                            <dd class="font-bold text-slate-900 mt-0.5" x-text="createdReceipt.schedule_formatted || '-'"></dd>
+                        </div>
+                        <div>
+                            <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Unit / Kendaraan</dt>
+                            <dd class="font-bold text-slate-900 mt-0.5" x-text="createdReceipt.title || '-'"></dd>
+                        </div>
+                        <div>
+                            <dt class="text-[10px] font-bold uppercase tracking-wider text-slate-400" x-text="createdReceipt.plate_number ? 'Plat Nomor' : 'Lokasi'"></dt>
+                            <dd class="font-bold text-slate-900 mt-0.5" x-text="createdReceipt.plate_number || createdReceipt.location || '-'"></dd>
+                        </div>
+                    </dl>
+                </template>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <a :href="(createdReceipt?.receipt_url || ('/tiket/' + encodeURIComponent(createdTicketNumber) + '/bukti')) + '?print=1'"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider transition shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                        Cetak E-Ticket
+                    </a>
+                    <a :href="createdReceipt?.pdf_url || ('/tiket/' + encodeURIComponent(createdTicketNumber) + '/pdf')"
+                       class="w-full min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold uppercase tracking-wider transition shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        Unduh PDF
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <a :href="whatsappShareLink()"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="min-h-[42px] inline-flex items-center justify-center px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold uppercase tracking-wider transition">
+                        Simpan WA
+                    </a>
+                    <button type="button"
+                            @click="copyTicketNumber(createdTicketNumber)"
+                            class="min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-[11px] font-bold uppercase tracking-wider transition">
+                        Salin Kode
+                    </button>
+                    <button type="button"
+                            @click="trackCreatedTicket()"
+                            class="min-h-[42px] px-3 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-bold uppercase tracking-wider transition">
+                        Lacak Status
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -1509,6 +1738,7 @@
                 serviceModalOpen: false,
                 createdTicketModalOpen: false,
                 createdTicketNumber: '',
+                createdReceipt: null,
                 selectedCarId: null,
                 selectedCarName: '',
                 promoCode: '',
@@ -1518,10 +1748,17 @@
                 carCategoryFilter: 'all',
                 partCategoryFilter: 'all',
                 partSearch: '',
+                trackerMode: 'code',
                 ticketQuery: '',
                 ticketLoading: false,
                 ticketError: '',
                 ticketResult: null,
+                savedTickets: [],
+                recoverPhone: '',
+                recoverPlate: '',
+                recoverLoading: false,
+                recoverMessage: '',
+                recoveredTickets: [],
 
                 testDriveForm: {
                     customer_name: '',
@@ -1543,6 +1780,7 @@
                     odometer_km: '',
                     service_type: 'regular',
                     service_date: '',
+                    slot_hour: config.defaultSlotHour || 9,
                     complaint_notes: ''
                 },
 
@@ -1550,17 +1788,22 @@
                     const now = new Date();
                     now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
                     this.minDate = now.toISOString().slice(0, 16);
+                    this.loadSavedTickets();
 
                     if (config.pendingTestDrive) {
                         this.testDriveForm = { ...this.testDriveForm, ...config.pendingTestDrive };
                         this.selectedCarId = this.testDriveForm.car_id;
-                        if (this.selectedCarId && config.carNames && config.carNames[this.selectedCarId]) {
-                            this.selectedCarName = config.carNames[this.selectedCarId];
-                        }
+                        this.syncSelectedCarName();
                     }
 
                     if (config.pendingServiceBooking) {
                         this.serviceForm = { ...this.serviceForm, ...config.pendingServiceBooking };
+                    }
+
+                    if (config.initialModal === 'test_drive') {
+                        this.testDriveModalOpen = true;
+                    } else if (config.initialModal === 'service') {
+                        this.serviceModalOpen = true;
                     }
 
                     const params = new URLSearchParams(window.location.search);
@@ -1571,10 +1814,13 @@
                         setTimeout(() => this.scrollToTracker(), 250);
                     }
 
-                    @if (session('booking_ticket'))
-                        this.createdTicketNumber = @js(session('booking_ticket'));
-                        this.createdTicketModalOpen = true;
-                    @endif
+                    if (config.initialReceipt && config.initialReceipt.ticket_number) {
+                        this.openReceiptModal(config.initialReceipt.ticket_number, config.initialReceipt);
+                    } else {
+                        @if (session('booking_ticket'))
+                            this.openReceiptModal(@js(session('booking_ticket')), null);
+                        @endif
+                    }
 
                     @if (session('success'))
                         this.addToast(@js(session('success')), 'success', 4000);
@@ -1587,12 +1833,93 @@
                     @endif
                 },
 
+                syncSelectedCarName() {
+                    const id = this.testDriveForm.car_id;
+                    this.selectedCarName = (id && config.carNames && config.carNames[id]) ? config.carNames[id] : '';
+                },
+
+                loadSavedTickets() {
+                    try {
+                        const list = JSON.parse(localStorage.getItem('dealerpro_saved_tickets') || '[]');
+                        this.savedTickets = Array.isArray(list) ? list : [];
+                    } catch (e) {
+                        this.savedTickets = [];
+                    }
+                },
+
+                saveTicketLocally(summary) {
+                    if (!summary || !summary.ticket_number) return;
+                    try {
+                        const key = 'dealerpro_saved_tickets';
+                        const existing = JSON.parse(localStorage.getItem(key) || '[]');
+                        const entry = {
+                            ticket_number: summary.ticket_number,
+                            type: summary.type || (summary.ticket_number.startsWith('SRV-') ? 'service' : 'test_drive'),
+                            type_label: summary.type_label || (summary.ticket_number.startsWith('SRV-') ? 'Booking Servis' : 'Test Drive'),
+                            title: summary.title || summary.vehicle_model || summary.car_name || 'Reservasi Dealer Pro',
+                            schedule_formatted: summary.schedule_formatted || summary.service_date_formatted || summary.preferred_date_formatted || '',
+                            receipt_url: summary.receipt_url || ('/tiket/' + encodeURIComponent(summary.ticket_number) + '/bukti'),
+                            pdf_url: summary.pdf_url || ('/tiket/' + encodeURIComponent(summary.ticket_number) + '/pdf'),
+                            saved_at: new Date().toISOString(),
+                        };
+                        const filtered = Array.isArray(existing)
+                            ? existing.filter(item => item && item.ticket_number !== entry.ticket_number)
+                            : [];
+                        filtered.unshift(entry);
+                        const trimmed = filtered.slice(0, 10);
+                        localStorage.setItem(key, JSON.stringify(trimmed));
+                        this.savedTickets = trimmed;
+                        window.dispatchEvent(new CustomEvent('saved-tickets-updated'));
+                    } catch (e) {}
+                },
+
+                clearSavedTickets() {
+                    try {
+                        localStorage.removeItem('dealerpro_saved_tickets');
+                    } catch (e) {}
+                    this.savedTickets = [];
+                    window.dispatchEvent(new CustomEvent('saved-tickets-updated'));
+                    this.addToast('Riwayat tiket di perangkat ini telah dibersihkan.', 'info', 3000);
+                },
+
+                openReceiptModal(ticketNumber, summary) {
+                    this.createdTicketNumber = ticketNumber;
+                    this.createdReceipt = summary || {
+                        ticket_number: ticketNumber,
+                        receipt_url: '/tiket/' + encodeURIComponent(ticketNumber) + '/bukti',
+                        pdf_url: '/tiket/' + encodeURIComponent(ticketNumber) + '/pdf',
+                    };
+                    this.saveTicketLocally(this.createdReceipt);
+                    this.createdTicketModalOpen = true;
+                },
+
+                whatsappShareLink() {
+                    const code = this.createdTicketNumber || '';
+                    const r = this.createdReceipt || {};
+                    const url = r.receipt_url || (window.location.origin + '/tiket/' + encodeURIComponent(code) + '/bukti');
+                    const lines = [
+                        '*E-TICKET RESMI — Dealer Pro (AUTO COMPANY)*',
+                        'No. Tiket: *' + code + '*',
+                        r.title ? ('Unit: ' + r.title) : '',
+                        r.schedule_formatted ? ('Jadwal: ' + r.schedule_formatted) : '',
+                        'Lihat & cetak bukti: ' + url
+                    ].filter(Boolean);
+                    return 'https://wa.me/?text=' + encodeURIComponent(lines.join('\n'));
+                },
+
+                selectSavedTicket(code) {
+                    this.trackerMode = 'code';
+                    this.ticketQuery = code;
+                    this.lookupTicket();
+                    this.scrollToTracker();
+                },
+
                 scrollToTracker() {
                     const el = document.getElementById('lacak-tiket');
                     if (el) {
                         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         const input = document.getElementById('ticket_lookup_input');
-                        if (input) setTimeout(() => input.focus(), 350);
+                        if (input && this.trackerMode === 'code') setTimeout(() => input.focus(), 350);
                     }
                 },
 
@@ -1604,6 +1931,7 @@
                 },
 
                 trackCreatedTicket() {
+                    this.trackerMode = 'code';
                     this.ticketQuery = this.createdTicketNumber;
                     this.createdTicketModalOpen = false;
                     this.lookupTicket();
@@ -1632,11 +1960,36 @@
                             return;
                         }
                         this.ticketResult = data;
+                        this.saveTicketLocally(data);
                     } catch (e) {
                         this.ticketResult = null;
                         this.ticketError = 'Gagal memuat status tiket. Silakan coba kembali.';
                     } finally {
                         this.ticketLoading = false;
+                    }
+                },
+
+                async findTicketsByPhone() {
+                    const phone = (this.recoverPhone || '').trim();
+                    if (!phone) {
+                        this.recoverMessage = 'Masukkan nomor HP/WhatsApp Anda terlebih dahulu.';
+                        this.recoveredTickets = [];
+                        return;
+                    }
+                    this.recoverLoading = true;
+                    this.recoverMessage = '';
+                    this.recoveredTickets = [];
+
+                    try {
+                        const url = '{{ route('ticket.find') }}?phone=' + encodeURIComponent(phone) + '&plate=' + encodeURIComponent((this.recoverPlate || '').trim());
+                        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                        const data = await res.json();
+                        this.recoveredTickets = Array.isArray(data.tickets) ? data.tickets : [];
+                        this.recoverMessage = data.message || (this.recoveredTickets.length ? 'Tiket ditemukan.' : 'Tidak ada tiket ditemukan.');
+                    } catch (e) {
+                        this.recoverMessage = 'Gagal mencari riwayat tiket. Silakan coba kembali.';
+                    } finally {
+                        this.recoverLoading = false;
                     }
                 },
 
@@ -1652,7 +2005,7 @@
 
                 openTestDriveModal(carId = null, carName = '') {
                     if (carId) {
-                        this.testDriveForm.car_id = carId;
+                        this.testDriveForm.car_id = String(carId);
                         this.selectedCarName = carName;
                     } else if (!this.testDriveForm.car_id) {
                         this.selectedCarName = '';
@@ -1685,7 +2038,7 @@
                     if (navigator.clipboard && navigator.clipboard.writeText) {
                         navigator.clipboard.writeText(code).catch(() => {});
                     }
-                    this.addToast('Kode promo ' + code + ' disalin dan siap digunakan pada formulir.', 'success', 3500);
+                    this.addToast('Kode promo ' + code + ' disalin dan otomatis terisi di formulir Test Drive.', 'success', 3500);
                 },
 
                 closeModals() {
@@ -1703,7 +2056,12 @@
 
                 dismissToast(id) {
                     const toast = this.toasts.find(t => t.id === id);
-                    if (toast) toast.visible = false;
+                    if (toast) {
+                        toast.visible = false;
+                        setTimeout(() => {
+                            this.toasts = this.toasts.filter(t => t.id !== id);
+                        }, 300);
+                    }
                 },
 
                 async submitTestDrive(e) {
@@ -1736,8 +2094,7 @@
                         this.addToast(data.message || 'Pengajuan test drive berhasil dikirim!', 'success', 4000);
                         this.closeModals();
                         if (data.ticket_number) {
-                            this.createdTicketNumber = data.ticket_number;
-                            this.createdTicketModalOpen = true;
+                            this.openReceiptModal(data.ticket_number, data.summary);
                         }
                         this.testDriveForm.preferred_date = '';
                         this.testDriveForm.driver_license_id = '';
@@ -1774,8 +2131,7 @@
                         this.addToast(data.message || 'Booking servis berhasil!', 'success', 5000);
                         this.closeModals();
                         if (data.ticket_number) {
-                            this.createdTicketNumber = data.ticket_number;
-                            this.createdTicketModalOpen = true;
+                            this.openReceiptModal(data.ticket_number, data.summary);
                         }
                         this.serviceForm.complaint_notes = '';
                     } catch (error) {

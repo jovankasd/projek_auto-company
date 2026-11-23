@@ -126,21 +126,23 @@ it('includes noindex nofollow meta tags on auth and dashboard layouts but not on
         ->assertDontSee('<meta name="robots" content="noindex, nofollow">', false);
 });
 
-it('serves privacy policy and terms of service pages with honest data disclosure and owner approval placeholders', function () {
+it('serves privacy policy and terms of service pages with finalized dealership policies and no draft placeholders', function () {
     $privacyResponse = $this->get('/privacy-policy');
     $privacyResponse->assertStatus(200);
     $privacyResponse->assertSee('Kebijakan Privasi');
     $privacyResponse->assertSee('booking servis', false);
     $privacyResponse->assertSee('test drive', false);
     $privacyResponse->assertSee('SIM', false);
-    $privacyResponse->assertSee('[PERLU PENGESAHAN PEMILIK:', false);
+    $privacyResponse->assertSee('30 hari kalender', false);
+    $privacyResponse->assertDontSee('[PERLU PENGESAHAN PEMILIK:', false);
 
     $termsResponse = $this->get('/terms-of-service');
     $termsResponse->assertStatus(200);
     $termsResponse->assertSee('Syarat dan Ketentuan');
     $termsResponse->assertSee('test drive', false);
     $termsResponse->assertSee('servis', false);
-    $termsResponse->assertSee('[PERLU PENGESAHAN PEMILIK:', false);
+    $termsResponse->assertSee('Pengadilan Negeri Jakarta Selatan', false);
+    $termsResponse->assertDontSee('[PERLU PENGESAHAN PEMILIK:', false);
 
     // Aliases in Indonesian should also work
     $this->get('/kebijakan-privasi')->assertStatus(200);

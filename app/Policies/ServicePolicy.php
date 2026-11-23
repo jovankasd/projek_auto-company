@@ -24,7 +24,7 @@ class ServicePolicy
 
     public function create(User $user): bool
     {
-        return $user->isCustomer() || $user->isSuperAdmin();
+        return (bool) $user->is_active;
     }
 
     public function updateStatus(User $user, Service $service): bool

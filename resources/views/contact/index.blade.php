@@ -24,6 +24,13 @@
     <x-font-head />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
+@php
+    $contactAddress = (string) \App\Models\Setting::get('contact.address', 'Jl. Sudirman No. 88, Jakarta Selatan 12190');
+    $contactWhatsapp = preg_replace('/\D+/', '', (string) \App\Models\Setting::get('contact.whatsapp', config('services.whatsapp.contact', '6281234567890'))) ?: '6281234567890';
+    $contactEmail = (string) \App\Models\Setting::get('contact.email', 'info@autocompany.id');
+    $contactOpenHour = (int) \App\Models\Setting::get('booking.open_hour', 8);
+    $contactCloseHour = (int) \App\Models\Setting::get('booking.close_hour', 17);
+@endphp
 <body class="min-h-full bg-slate-50 font-sans text-slate-900 antialiased overflow-x-hidden selection:bg-blue-600 selection:text-white"
       x-data="contactPageApp()">
 
@@ -75,18 +82,13 @@
                         </div>
 
                         <p class="text-sm text-slate-700 leading-relaxed">
-                            Jl. Sudirman No. 88, Karet Semanggi, Setiabudi,<br>
-                            Jakarta Selatan, DKI Jakarta 12190
+                            {{ $contactAddress }}
                         </p>
 
                         <div class="pt-4 border-t border-slate-200/80 space-y-2.5 text-xs">
                             <div class="flex items-center justify-between gap-4">
-                                <span class="font-semibold text-slate-600 uppercase tracking-wider">Senin - Jumat:</span>
-                                <span class="font-mono font-bold text-slate-900 tabular-nums">08:00 - 18:00 WIB</span>
-                            </div>
-                            <div class="flex items-center justify-between gap-4">
-                                <span class="font-semibold text-slate-600 uppercase tracking-wider">Sabtu:</span>
-                                <span class="font-mono font-bold text-slate-900 tabular-nums">08:00 - 15:00 WIB</span>
+                                <span class="font-semibold text-slate-600 uppercase tracking-wider">Senin - Sabtu:</span>
+                                <span class="font-mono font-bold text-slate-900 tabular-nums">{{ sprintf('%02d:00 - %02d:00 WIB', $contactOpenHour, $contactCloseHour) }}</span>
                             </div>
                             <div class="flex items-center justify-between gap-4">
                                 <span class="font-semibold text-slate-600 uppercase tracking-wider">Minggu / Libur:</span>
@@ -117,9 +119,9 @@
                                     <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.694.077-2.027-.47-1.525-.626-2.525-2.183-2.603-2.288-.077-.104-.626-.833-.626-1.589 0-.756.398-1.127.54-1.28.143-.153.311-.191.415-.191.104 0 .208.002.299.006.096.004.225-.036.35.265.13.312.446 1.085.485 1.164.039.078.065.17.013.273-.052.104-.078.169-.156.26-.078.091-.163.203-.233.273-.078.077-.16.162-.069.317.091.156.403.666.866 1.077.595.528 1.097.691 1.253.769.156.078.247.065.338-.039.091-.104.39-.455.494-.611.104-.156.208-.13.35-.078.144.052.91.43 1.066.508.156.078.26.117.299.182.039.065.039.377-.105.782z"/></svg>
                                 </span>
                                 <div>
-                                    <span class="block text-xs font-semibold text-slate-600">WhatsApp Sales &amp; Konsultasi:</span>
-                                    <a href="https://wa.me/6281234567890" target="_blank" rel="noopener noreferrer" class="font-mono font-bold text-emerald-800 hover:underline text-base tabular-nums">
-                                        +62-812-3456-7890
+                                    <span class="block text-xs font-semibold text-slate-600">WhatsApp Sales Executive &amp; Konsultasi:</span>
+                                    <a href="https://wa.me/{{ $contactWhatsapp }}" target="_blank" rel="noopener noreferrer" class="font-mono font-bold text-emerald-800 hover:underline text-base tabular-nums">
+                                        +{{ $contactWhatsapp }}
                                     </a>
                                 </div>
                             </div>
@@ -130,7 +132,7 @@
                                 </span>
                                 <div class="min-w-0">
                                     <span class="block text-xs font-semibold text-slate-600">Email Resmi:</span>
-                                    <span class="font-mono font-bold text-slate-900 text-sm break-all">sales@dealerpro.autocompany.co.id</span>
+                                    <span class="font-mono font-bold text-slate-900 text-sm break-all">{{ $contactEmail }}</span>
                                 </div>
                             </div>
                         </div>

@@ -60,19 +60,10 @@
                     <ul class="list-disc pl-5 space-y-1.5">
                         <li>Pemohon berusia minimal 17 tahun dan memiliki Surat Izin Mengemudi golongan A (SIM A) yang masih sah dan berlaku di wilayah Republik Indonesia.</li>
                         <li>Pemohon bersedia melampirkan foto dokumen fisik SIM A asli untuk proses verifikasi legalitas berkendara sebelum unit kendaraan dapat dicoba di jalan raya.</li>
-                        <li>Sesi test drive didampingi langsung oleh staf konsultan penjualan resmi AUTO COMPANY pada rute uji coba yang telah ditentukan demi alasan keselamatan bersama.</li>
+                        <li>Sesi test drive didampingi langsung oleh Sales Executive resmi Dealer Pro (AUTO COMPANY) pada rute uji coba yang telah ditentukan demi keselamatan bersama.</li>
                         <li>Pengemudi wajib mematuhi rambu-rambu lalu lintas, batas kecepatan jalan umum, serta petunjuk keselamatan dari pendamping teknis.</li>
+                        <li>Seluruh unit test drive dilindungi polis asuransi komprehensif dealer; kerusakan akibat pelanggaran lalu lintas berat atau mengemudi di bawah pengaruh zat terlarang menjadi tanggung jawab pemohon sesuai ketentuan hukum yang berlaku.</li>
                     </ul>
-                </div>
-
-                <div class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs sm:text-sm space-y-2">
-                    <p class="font-bold flex items-center gap-2">
-                        <svg class="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        Catatan Pengesahan Batas Tanggung Jawab Asuransi
-                    </p>
-                    <p class="font-mono text-xs text-amber-800">
-                        [PERLU PENGESAHAN PEMILIK: Penetapan besaran klausul risiko sendiri (deductible) atau pertanggungan pihak ketiga jika terjadi kelalaian mengemudi atau insiden jalan raya selama sesi uji coba berlangsung. Saat ini unit dilindungi asuransi komprehensif dasar dealer.]
-                    </p>
                 </div>
             </section>
 
@@ -99,18 +90,8 @@
             <section class="space-y-4 text-sm leading-relaxed text-slate-700">
                 <h2 class="text-lg font-bold text-slate-900">5. Penyelesaian Perselisihan</h2>
                 <p class="text-xs sm:text-sm text-slate-600">
-                    Setiap perselisihan yang timbul dari penafsiran atau pelaksanaan ketentuan ini akan diselesaikan terlebih dahulu melalui musyawarah untuk mufakat secara kekeluargaan.
+                    Setiap perselisihan yang timbul dari penafsiran atau pelaksanaan ketentuan ini akan diselesaikan terlebih dahulu melalui musyawarah untuk mufakat. Apabila tidak tercapai kesepakatan, para pihak sepakat memilih domisili hukum pada Kepaniteraan Pengadilan Negeri Jakarta Selatan sesuai hukum Republik Indonesia.
                 </p>
-
-                <div class="p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs sm:text-sm space-y-2">
-                    <p class="font-bold flex items-center gap-2">
-                        <svg class="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        Catatan Klausul Yurisdiksi Hukum
-                    </p>
-                    <p class="font-mono text-xs text-amber-800">
-                        [PERLU PENGESAHAN PEMILIK: Penetapan pilihan forum penyelesaian hukum dan domisili pengadilan yang disepakati (misalnya Pengadilan Negeri Jakarta Selatan) apabila musyawarah mufakat tidak tercapai.]
-                    </p>
-                </div>
             </section>
         </article>
     </main>

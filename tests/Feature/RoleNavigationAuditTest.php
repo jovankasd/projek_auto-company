@@ -124,17 +124,17 @@ test('all five roles can open every permitted dashboard and resource route with 
         $this->actingAs($this->admin)->get($url)->assertStatus(200);
     }
 
-    // Sales
+    // Sales Executive (fokus Katalog Mobil & Program Promo; Gudang Suku Cadang dipisah)
     foreach ([
         route('dashboard'),
         route('cars.index'),
         route('cars.show', $this->car),
         route('promos.index'),
-        route('spare-parts.index'),
         route('notifications.index'),
     ] as $url) {
         $this->actingAs($this->sales)->get($url)->assertStatus(200);
     }
+    $this->actingAs($this->sales)->get(route('spare-parts.index'))->assertStatus(403);
 
     // Mekanik
     foreach ([

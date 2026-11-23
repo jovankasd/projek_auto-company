@@ -19,7 +19,8 @@ class SparePartController extends Controller
     {
         $this->authorize('viewAny', SparePart::class);
 
-        $query = SparePart::query();
+        $showTrashed = $request->boolean('trashed');
+        $query = $showTrashed ? SparePart::onlyTrashed() : SparePart::query();
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -45,8 +46,9 @@ class SparePartController extends Controller
 
         $brands = SparePart::distinct()->pluck('brand');
         $categories = SparePartCategory::cases();
+        $trashedCount = SparePart::onlyTrashed()->count();
 
-        return view('dashboard.spare-parts.index', compact('spareParts', 'brands', 'categories'));
+        return view('dashboard.spare-parts.index', compact('spareParts', 'brands', 'categories', 'showTrashed', 'trashedCount'));
     }
 
     public function create(): View
@@ -70,7 +72,7 @@ class SparePartController extends Controller
             'car_brand_compatibility' => ['nullable', 'array'],
             'car_model_compatibility' => ['nullable', 'array'],
             'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            'image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
             'price' => ['required', 'numeric', 'min:0'],
             'stock_quantity' => ['required', 'integer', 'min:0'],
             'min_stock_alert' => ['required', 'integer', 'min:0'],
@@ -116,8 +118,8 @@ class SparePartController extends Controller
             'is_available' => $request->boolean('is_available'),
             'is_featured' => $request->boolean('is_featured'),
             'sort_order' => $validated['sort_order'] ?? (SparePart::max('sort_order') + 1),
-            'meta_title' => $validated['meta_title'] ?? "{$validated['name']} | AUTO COMPANY",
-            'meta_description' => $validated['meta_description'] ?? "Spare part {$validated['name']} tersedia di AUTO COMPANY.",
+            'meta_title' => $validated['meta_title'] ?? "{$validated['name']} | Dealer Pro (AUTO COMPANY)",
+            'meta_description' => $validated['meta_description'] ?? "Suku cadang resmi {$validated['name']} tersedia di Dealer Pro (AUTO COMPANY).",
         ]);
 
         return redirect()->route('spare-parts.index')->with('success', "Spare part {$sparePart->name} berhasil ditambahkan.");
@@ -151,7 +153,7 @@ class SparePartController extends Controller
             'car_brand_compatibility' => ['nullable', 'array'],
             'car_model_compatibility' => ['nullable', 'array'],
             'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:2048'],
+            'image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
             'price' => ['required', 'numeric', 'min:0'],
             'stock_quantity' => ['required', 'integer', 'min:0'],
             'min_stock_alert' => ['required', 'integer', 'min:0'],

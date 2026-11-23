@@ -2,6 +2,11 @@
 
 @php
     $prefix = $onShowroom ? '' : route('home');
+    $footerAddress = (string) \App\Models\Setting::get('contact.address', 'Jl. Sudirman No. 88, Jakarta Selatan 12190');
+    $footerWhatsapp = (string) \App\Models\Setting::get('contact.whatsapp', config('services.whatsapp.contact', '6281234567890'));
+    $footerEmail = (string) \App\Models\Setting::get('contact.email', 'info@autocompany.id');
+    $footerOpenHour = (int) \App\Models\Setting::get('booking.open_hour', 8);
+    $footerCloseHour = (int) \App\Models\Setting::get('booking.close_hour', 17);
 @endphp
 
 <footer class="bg-slate-50 border-t border-slate-200/80 text-slate-600 py-14 sm:py-16">
@@ -27,15 +32,19 @@
                 <dl class="text-xs text-slate-600 space-y-1.5 pt-2">
                     <div>
                         <dt class="inline font-semibold text-slate-900">Alamat:</dt>
-                        <dd class="inline">Jl. Sudirman No. 88, Jakarta Selatan 12190</dd>
+                        <dd class="inline">{{ $footerAddress }}</dd>
                     </div>
                     <div>
-                        <dt class="inline font-semibold text-slate-900">Telepon:</dt>
-                        <dd class="inline font-mono tabular-nums text-slate-800">+62-21-555-0199</dd>
+                        <dt class="inline font-semibold text-slate-900">Telepon / WA:</dt>
+                        <dd class="inline font-mono tabular-nums text-slate-800">+{{ preg_replace('/^\+/', '', $footerWhatsapp) }}</dd>
+                    </div>
+                    <div>
+                        <dt class="inline font-semibold text-slate-900">Email:</dt>
+                        <dd class="inline font-mono text-slate-800">{{ $footerEmail }}</dd>
                     </div>
                     <div>
                         <dt class="inline font-semibold text-slate-900">Operasional:</dt>
-                        <dd class="inline font-mono tabular-nums text-slate-800">Senin - Sabtu, 08:00 - 18:00 WIB</dd>
+                        <dd class="inline font-mono tabular-nums text-slate-800">Senin - Sabtu, {{ sprintf('%02d:00 - %02d:00 WIB', $footerOpenHour, $footerCloseHour) }}</dd>
                     </div>
                 </dl>
             </div>

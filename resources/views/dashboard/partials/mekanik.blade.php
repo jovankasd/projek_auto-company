@@ -31,11 +31,11 @@
                     </svg>
                     <span>Workshop Control</span>
                 </span>
-                <span class="text-xs text-slate-300 font-medium">Divisi Admin Mekanik Bengkel</span>
+                <span class="text-xs text-slate-300 font-medium">Divisi Teknisi Bengkel</span>
             </div>
-            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Dashboard Admin Mekanik & Suku Cadang</h1>
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Dashboard Teknisi Bengkel & Suku Cadang</h1>
             <p class="text-slate-300 text-sm mt-1 max-w-2xl">
-                Pantau proses perbaikan unit kendaraan, gunakan suku cadang/onderdil fisik untuk perbaikan mobil, dan kirimkan data pekerjaan ke Super Admin.
+                Pantau proses perbaikan unit kendaraan, gunakan suku cadang fisik untuk perbaikan mobil, dan laporkan perkembangan pekerjaan ke Kepala Cabang.
             </p>
         </div>
 
@@ -305,11 +305,15 @@
         <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
                 <h2 class="font-black text-lg text-slate-900">Antrean Work Order Bengkel</h2>
-                <p class="text-xs text-slate-600 mt-0.5">Semua data perbaikan dan penggantian suku cadang otomatis terhubung ke laporan Super Admin.</p>
+                <p class="text-xs text-slate-600 mt-0.5">Semua data perbaikan dan penggantian suku cadang otomatis terhubung ke laporan Kepala Cabang.</p>
             </div>
             
             <!-- Filter Tabs -->
             <div class="inline-flex flex-wrap p-1 rounded-2xl bg-slate-100 border border-slate-200/80 text-xs gap-1 self-start sm:self-center">
+                <a href="{{ route('dashboard', ['filter' => 'all']) }}" 
+                   class="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-xl font-bold transition {{ $filter === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
+                    Semua
+                </a>
                 <a href="{{ route('dashboard', ['filter' => 'today']) }}" 
                    class="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-xl font-bold transition {{ $filter === 'today' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
                     Hari Ini
@@ -317,10 +321,6 @@
                 <a href="{{ route('dashboard', ['filter' => 'week']) }}" 
                    class="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-xl font-bold transition {{ $filter === 'week' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
                     Minggu Ini
-                </a>
-                <a href="{{ route('dashboard', ['filter' => 'all']) }}" 
-                   class="min-h-[44px] inline-flex items-center px-3.5 py-2 rounded-xl font-bold transition {{ $filter === 'all' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900' }}">
-                    Semua
                 </a>
             </div>
         </div>
@@ -413,7 +413,7 @@
                             <th class="py-3.5 px-6">Waktu & Tipe</th>
                             <th class="py-3.5 px-6">Keluhan Servis</th>
                             <th class="py-3.5 px-6">Status Pengerjaan</th>
-                            <th class="py-3.5 px-6 text-right">Aksi Mekanik</th>
+                            <th class="py-3.5 px-6 text-right">Aksi Teknisi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-sm">
@@ -436,7 +436,7 @@
                                     <span class="text-xs font-semibold block text-slate-900">
                                         {{ \Carbon\Carbon::parse($service->service_date)->translatedFormat('d M Y') }}
                                     </span>
-                                    <span class="text-xs text-slate-600 capitalize">{{ is_object($service->service_type) && method_exists($service->service_type, 'label') ? $service->service_type->label() : $service->service_type }}</span>
+                                    <span class="text-xs text-slate-600">{{ $service->service_type_label }}</span>
                                 </td>
                                 <td class="py-4 px-6 max-w-xs">
                                     <p class="text-xs text-slate-700 truncate" title="{{ $service->complaint_notes }}">
@@ -650,7 +650,7 @@
                     </div>
                     <div>
                         <label for="item_unit_price_input" class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Biaya Satuan (Rp)</label>
-                        <input id="item_unit_price_input" type="number" step="1000" min="0" name="unit_price" required placeholder="0" 
+                        <input id="item_unit_price_input" type="number" step="1" min="0" name="unit_price" required placeholder="0" 
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none font-mono">
                     </div>
                 </div>

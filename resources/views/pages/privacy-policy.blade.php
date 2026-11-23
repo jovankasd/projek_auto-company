@@ -89,19 +89,10 @@
                 </p>
                 <ul class="list-disc pl-5 space-y-2 text-xs sm:text-sm text-slate-600">
                     <li>Berkas foto SIM disimpan secara terisolasi pada media penyimpanan privat (private storage disk), bukan pada direktori publik web server.</li>
-                    <li>Akses ke berkas foto hanya diizinkan melalui jalur terotentikasi dan terotorisasi ketat oleh pelanggan pemilik pengajuan, tenaga sales yang ditugaskan, atau super administrator yang berwenang.</li>
+                    <li>Akses ke berkas foto hanya diizinkan melalui jalur terotentikasi dan terotorisasi ketat oleh pelanggan pemilik pengajuan, Sales Executive yang ditugaskan, atau Kepala Cabang yang berwenang.</li>
                     <li>Sistem tidak menyajikan tautan publik langsung ke foto identitas dan menerapkan respons HTTP dengan header keamanan protektif.</li>
+                    <li>Berkas digital foto SIM disimpan selama masa proses verifikasi dan dihapus secara berkala maksimal 30 hari kalender setelah sesi test drive dinyatakan selesai atau dibatalkan.</li>
                 </ul>
-
-                <div class="mt-4 p-4 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs sm:text-sm space-y-2">
-                    <p class="font-bold flex items-center gap-2">
-                        <svg class="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                        Catatan Pengesahan Kebijakan Internal
-                    </p>
-                    <p class="font-mono text-xs text-amber-800">
-                        [PERLU PENGESAHAN PEMILIK: Penetapan jangka waktu pasti retensi pemusnahan berkas digital foto SIM setelah sesi test drive selesai (misalnya otomatis dihapus dalam 30 hari kalender sejak status test drive completed atau cancelled). Saat ini berkas disimpan terenkripsi selama status lead aktif.]
-                    </p>
-                </div>
             </section>
 
             <section class="space-y-4 text-sm leading-relaxed text-slate-700">
@@ -118,9 +109,9 @@
                 </p>
                 <div class="p-4 bg-slate-100 rounded-lg text-xs space-y-1 font-mono text-slate-700">
                     <p class="font-sans font-bold text-slate-900">Kontak Pengaduan Data Pribadi:</p>
-                    <p>Surel: privacy@autocompany.id</p>
-                    <p>Telepon: +62-21-555-0199 (Senin – Sabtu, 08:00 – 18:00 WIB)</p>
-                    <p>Alamat: Jl. Sudirman No. 88, Jakarta Selatan 12190</p>
+                    <p>Surel: {{ \App\Models\Setting::get('contact.email', 'info@autocompany.id') }}</p>
+                    <p>Telepon / WA: +{{ preg_replace('/^\+/', '', (string) \App\Models\Setting::get('contact.whatsapp', '6281234567890')) }}</p>
+                    <p>Alamat: {{ \App\Models\Setting::get('contact.address', 'Jl. Sudirman No. 88, Jakarta Selatan 12190') }}</p>
                 </div>
             </section>
         </article>

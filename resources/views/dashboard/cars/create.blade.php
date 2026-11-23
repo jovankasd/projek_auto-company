@@ -3,6 +3,9 @@
         features: @js(old('features', ['Apple CarPlay / Android Auto', 'Panoramic Sunroof', 'Keyless Smart Entry'])),
         newFeature: '',
         colorHex: @js(old('color_hex', '#1E293B')),
+        heroPreview: null,
+        heroFileInfo: '',
+        galleryPreviews: [],
         addFeature() {
             if (this.newFeature.trim() !== '') {
                 this.features.push(this.newFeature.trim());
@@ -11,6 +14,32 @@
         },
         removeFeature(index) {
             this.features.splice(index, 1);
+        },
+        previewHero(event) {
+            const file = event.target.files?.[0];
+            if (!file) {
+                this.heroPreview = null;
+                this.heroFileInfo = '';
+                return;
+            }
+            const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+            this.heroFileInfo = file.name + ' (' + sizeMb + ' MB)';
+            const reader = new FileReader();
+            reader.onload = (e) => { this.heroPreview = e.target?.result || null; };
+            reader.readAsDataURL(file);
+        },
+        previewGallery(event) {
+            this.galleryPreviews = [];
+            const files = Array.from(event.target.files || []).slice(0, 10);
+            files.forEach((file) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    if (e.target?.result) {
+                        this.galleryPreviews.push({ name: file.name, url: e.target.result });
+                    }
+                };
+                reader.readAsDataURL(file);
+            });
         }
     }">
         <!-- Header -->
@@ -90,7 +119,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
                     <div>
                         <label for="car_price" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Harga OTR (Rp) <span class="text-red-600">*</span></label>
-                        <input id="car_price" type="number" step="100000" name="price" value="{{ old('price') }}" required placeholder="Contoh: 980000000"
+                        <input id="car_price" type="number" step="1" min="0" name="price" value="{{ old('price') }}" required placeholder="Contoh: 980000000"
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none font-mono tabular-nums">
                         @error('price') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                     </div>
@@ -104,7 +133,7 @@
 
                     <div>
                         <label for="car_sort_order" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Urutan Prioritas (Sort Order)</label>
-                        <input id="car_sort_order" type="number" name="sort_order" value="{{ old('sort_order', 1) }}" min="0"
+                        <input id="car_sort_order" type="number" name="sort_order" value="{{ old('sort_order', $nextSortOrder ?? 1) }}" min="0"
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none font-mono tabular-nums">
                     </div>
                 </div>
@@ -191,22 +220,39 @@
                 </div>
             </div>
 
-            <!-- 4. Media & Galeri Gambar (WebP Auto Pipeline) -->
+            <!-- 4. Media & Galeri Gambar -->
             <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8 space-y-6">
-                <h2 class="text-base font-black text-slate-900 border-b border-slate-100 pb-3">4. Media Foto Kendaraan (Auto-WebP Optimizer)</h2>
+                <h2 class="text-base font-black text-slate-900 border-b border-slate-100 pb-3">4. Media Foto Kendaraan</h2>
 
                 <div>
-                    <label for="car_hero_image" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Foto Hero Transparan Showroom (PNG/WebP max 2MB)</label>
-                    <input id="car_hero_image" type="file" name="hero_image" accept="image/png,image/webp,image/jpeg"
+                    <label for="car_hero_image" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Foto Utama Showroom (PNG/WebP/JPG, Maks. 5MB)</label>
+                    <template x-if="heroPreview">
+                        <div class="mb-3 p-3 rounded-2xl bg-slate-50 border border-slate-200 inline-flex flex-col gap-2">
+                            <img :src="heroPreview" alt="Pratinjau foto utama" class="h-36 w-auto max-w-full object-contain rounded-xl">
+                            <span class="text-xs font-mono text-slate-600" x-text="heroFileInfo"></span>
+                        </div>
+                    </template>
+                    <input id="car_hero_image" type="file" name="hero_image" accept="image/png,image/webp,image/jpeg" @change="previewHero($event)"
                            class="w-full text-sm text-slate-600 file:mr-4 file:min-h-[44px] file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer">
-                    <p class="text-xs text-slate-600 mt-1.5">Sistem otomatis mengonversi ke WebP Q85 dan menyesuaikan dimensi.</p>
+                    <p class="text-xs text-slate-600 mt-1.5">Disarankan foto tampak samping berlatar transparan (PNG/WebP) agar tampil maksimal di slider Showroom dan Katalog Mobil.</p>
                     @error('hero_image') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                 </div>
 
                 <div>
-                    <label for="car_gallery_images" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Galeri Foto Tambahan (Maksimal 10 gambar)</label>
-                    <input id="car_gallery_images" type="file" name="gallery_images[]" multiple accept="image/png,image/webp,image/jpeg"
+                    <label for="car_gallery_images" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Galeri Foto Tambahan (Maksimal 10 gambar, 5MB/file)</label>
+                    <template x-if="galleryPreviews.length > 0">
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+                            <template x-for="(g, i) in galleryPreviews" :key="i">
+                                <div class="rounded-xl border border-slate-200 bg-slate-50 p-1.5">
+                                    <img :src="g.url" :alt="g.name" class="w-full h-24 object-cover rounded-lg">
+                                    <p class="text-[11px] text-slate-600 truncate mt-1 px-1" x-text="g.name"></p>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                    <input id="car_gallery_images" type="file" name="gallery_images[]" multiple accept="image/png,image/webp,image/jpeg" @change="previewGallery($event)"
                            class="w-full text-sm text-slate-600 file:mr-4 file:min-h-[44px] file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200 cursor-pointer">
+                    @error('gallery_images') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                     @error('gallery_images.*') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>

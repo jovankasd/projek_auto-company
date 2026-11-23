@@ -38,7 +38,7 @@
 
     <!-- Sidebar Container -->
     <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-           class="fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 transition-transform duration-300 ease-in-out flex flex-col">
+           class="no-print fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-slate-200 transition-transform duration-300 ease-in-out flex flex-col">
         <!-- Brand Header -->
         <div class="h-16 flex items-center justify-between px-6 border-b border-slate-100">
             <a href="{{ route('home') }}" class="flex items-center gap-3 group min-h-[44px]">
@@ -134,9 +134,9 @@
                 </a>
             @endif
 
-            {{-- MENU SALES & SUPER ADMIN --}}
+            {{-- MENU SALES EXECUTIVE & KEPALA CABANG --}}
             @if(auth()->user()->isSales() || auth()->user()->isSuperAdmin())
-                <div class="pt-4 pb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Master Data</div>
+                <div class="pt-4 pb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Showroom &amp; Penjualan</div>
                 <a href="{{ route('cars.index') }}" 
                    class="flex items-center gap-3 px-3.5 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold transition {{ request()->routeIs('cars.*') ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
                     <svg class="w-5 h-5 opacity-80 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -145,6 +145,18 @@
                     </svg>
                     <span>Katalog Mobil</span>
                 </a>
+                <a href="{{ route('promos.index') }}" 
+                   class="flex items-center gap-3 px-3.5 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold transition {{ request()->routeIs('promos.*') ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
+                    <svg class="w-5 h-5 opacity-80 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                    </svg>
+                    <span>Program Promo</span>
+                </a>
+            @endif
+
+            {{-- MENU GUDANG SUKU CADANG UNTUK KEPALA CABANG (Dipisah dari Sales Executive) --}}
+            @if(auth()->user()->isSuperAdmin())
+                <div class="pt-4 pb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-600">Gudang Bengkel</div>
                 <a href="{{ route('spare-parts.index') }}" 
                    class="flex items-center gap-3 px-3.5 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold transition {{ request()->routeIs('spare-parts.*') ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
                     <svg class="w-5 h-5 opacity-80 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -152,13 +164,6 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                     <span>Katalog Suku Cadang</span>
-                </a>
-                <a href="{{ route('promos.index') }}" 
-                   class="flex items-center gap-3 px-3.5 py-2.5 min-h-[44px] rounded-xl text-sm font-semibold transition {{ request()->routeIs('promos.*') ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100' }}">
-                    <svg class="w-5 h-5 opacity-80 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
-                    </svg>
-                    <span>Program Promo</span>
                 </a>
             @endif
 
@@ -250,9 +255,9 @@
     </aside>
 
     <!-- Main Content Wrapper -->
-    <div class="lg:pl-64 flex flex-col min-h-screen">
+    <div class="lg:pl-64 print:pl-0 flex flex-col min-h-screen">
         <!-- Topbar -->
-        <header class="h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+        <header class="no-print h-16 bg-white/85 backdrop-blur-md border-b border-slate-200/80 sticky top-0 z-30 flex items-center justify-between px-4 sm:px-6 lg:px-8">
             <div class="flex items-center gap-3 min-w-0">
                 <button type="button" @click="sidebarOpen = true" aria-label="Buka menu navigasi" class="lg:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-700 hover:bg-slate-100 rounded-xl transition">
                     <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">

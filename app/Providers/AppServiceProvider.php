@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Models\Car;
+use App\Models\Promo;
 use App\Models\Service;
+use App\Models\SparePart;
 use App\Models\TestDrive;
+use App\Models\User;
 use App\Observers\AuditObserver;
 use App\Observers\CarObserver;
 use App\Observers\ServiceObserver;
@@ -44,5 +47,9 @@ class AppServiceProvider extends ServiceProvider
 
         TestDrive::observe(TestDriveObserver::class);
         TestDrive::observe(AuditObserver::class);
+
+        SparePart::observe(AuditObserver::class);
+        Promo::observe(AuditObserver::class);
+        User::observe(AuditObserver::class);
     }
 }

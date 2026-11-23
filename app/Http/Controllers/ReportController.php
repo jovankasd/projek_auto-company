@@ -26,13 +26,29 @@ class ReportController extends Controller
             abort(403, 'Akses ditolak.');
         }
 
-        $startDate = $request->input('start_date', Carbon::now()->startOfMonth()->toDateString());
-        $endDate = $request->input('end_date', Carbon::now()->endOfMonth()->toDateString());
+        try {
+            $parsedStart = Carbon::parse((string) $request->input('start_date', Carbon::now()->startOfMonth()->toDateString()));
+        } catch (\Throwable) {
+            $parsedStart = Carbon::now()->startOfMonth();
+        }
+
+        try {
+            $parsedEnd = Carbon::parse((string) $request->input('end_date', Carbon::now()->endOfMonth()->toDateString()));
+        } catch (\Throwable) {
+            $parsedEnd = Carbon::now()->endOfMonth();
+        }
+
+        if ($parsedStart->gt($parsedEnd)) {
+            [$parsedStart, $parsedEnd] = [$parsedEnd, $parsedStart];
+        }
+
+        $startDate = $parsedStart->toDateString();
+        $endDate = $parsedEnd->toDateString();
 
         // 1. Service Stats
         $serviceQuery = Service::whereBetween('service_date', [
-            Carbon::parse($startDate)->startOfDay(),
-            Carbon::parse($endDate)->endOfDay(),
+            $parsedStart->copy()->startOfDay(),
+            $parsedEnd->copy()->endOfDay(),
         ]);
 
         $totalServices = (clone $serviceQuery)->count();
@@ -101,16 +117,22 @@ class ReportController extends Controller
     }
 
     /**
-     * Super Admin memverifikasi dan mengirimkan laporan keseluruhan resmi ke Owner.
+     * Kepala Cabang memverifikasi dan mengirimkan laporan keseluruhan resmi ke Owner.
      */
     public function submitToOwner(Request $request): RedirectResponse
     {
         $user = auth()->user();
         if (! $user->isSuperAdmin()) {
-            abort(403, 'Hanya Super Admin yang berhak memverifikasi dan mengirimkan laporan ke Owner.');
+            abort(403, 'Hanya Kepala Cabang yang berhak memverifikasi dan mengirimkan laporan ke Owner.');
         }
 
-        $note = $request->input('note', 'Laporan operasional 3 divisi (Sales, Admin Mekanik, Customer) telah diverifikasi lengkap.');
+        $validated = $request->validate([
+            'note' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $note = trim((string) ($validated['note'] ?? '')) !== ''
+            ? trim((string) $validated['note'])
+            : 'Laporan operasional seluruh divisi (Sales Executive, Teknisi Bengkel, dan Layanan Pelanggan) telah diverifikasi lengkap.';
 
         // Simpan catatan waktu pengiriman
         Setting::set('last_report_submitted_at', now()->toDateTimeString(), 'reports');
@@ -124,13 +146,13 @@ class ReportController extends Controller
             'total_revenue' => (float) Service::where('status', ServiceStatus::Completed)->sum('total_cost'),
         ];
 
-        // Kirimkan notifikasi ke semua akun Owner
-        $owners = User::where('role', UserRole::Owner)->get();
+        // Kirimkan notifikasi ke semua akun Owner aktif
+        $owners = User::where('role', UserRole::Owner)->where('is_active', true)->get();
         foreach ($owners as $owner) {
             try {
                 $owner->notify(new ExecutiveReportNotification(
-                    title: 'Laporan Eksekutif Terpadu Dikirim oleh Super Admin',
-                    message: "Super Admin ({$user->name}) telah memverifikasi dan mengirimkan laporan keseluruhan (Sales, Admin Mekanik, Customer).",
+                    title: 'Laporan Eksekutif Terpadu Dikirim oleh Kepala Cabang',
+                    message: "Kepala Cabang ({$user->name}) telah memverifikasi dan mengirimkan laporan operasional (Sales Executive, Teknisi Bengkel, Pelanggan).",
                     url: route('dashboard'),
                     summary: $summary
                 ));
@@ -142,6 +164,6 @@ class ReportController extends Controller
             }
         }
 
-        return back()->with('success', 'Laporan operasional 3 divisi berhasil diverifikasi & dikirimkan ke Owner!');
+        return back()->with('success', 'Laporan operasional seluruh divisi berhasil diverifikasi & dikirimkan ke Owner!');
     }
 }

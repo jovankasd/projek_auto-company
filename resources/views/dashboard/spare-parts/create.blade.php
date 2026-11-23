@@ -97,7 +97,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
                     <div>
                         <label for="sp_price" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Harga Satuan (Rp) <span class="text-red-600">*</span></label>
-                        <input id="sp_price" type="number" step="1000" min="0" name="price" value="{{ old('price', 0) }}" required placeholder="Contoh: 1500000"
+                        <input id="sp_price" type="number" step="1" min="0" name="price" value="{{ old('price', 0) }}" required placeholder="Contoh: 1500000"
                                class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-600 focus:outline-none font-mono tabular-nums">
                         @error('price') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                     </div>
@@ -195,7 +195,7 @@
                     <label for="sp_image" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Unggah Foto Produk</label>
                     <input id="sp_image" type="file" name="image" accept="image/png,image/jpeg,image/webp"
                            class="w-full px-4 py-2 rounded-xl border border-slate-300 text-sm text-slate-600 file:mr-4 file:min-h-[44px] file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer">
-                    <p class="text-xs text-slate-600 mt-1.5">Format: JPG, PNG, atau WebP (Maks. 2MB). Jika dikosongkan, sistem akan menggunakan gambar representatif kategori.</p>
+                    <p class="text-xs text-slate-600 mt-1.5">Format: JPG, PNG, atau WebP (Maks. 5MB). Jika dikosongkan, sistem akan menggunakan gambar representatif kategori.</p>
                     @error('image') <p class="text-xs text-red-700 mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>

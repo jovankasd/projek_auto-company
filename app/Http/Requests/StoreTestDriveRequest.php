@@ -26,6 +26,7 @@ class StoreTestDriveRequest extends FormRequest
             'driver_license_id' => ['required', 'string', 'min:5', 'max:50'],
             'driver_license_image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
             'pickup_location' => ['nullable', 'string', 'max:255'],
+            'promo_code' => ['nullable', 'string', 'max:50'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }
