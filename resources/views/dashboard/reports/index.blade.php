@@ -4,7 +4,7 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div>
                 <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Laporan Operasional & Keuangan</h1>
-                <p class="text-slate-600 text-sm mt-1">Analisis pendapatan servis, beban kerja mekanik, dan konversi minat test drive.</p>
+                <p class="text-slate-600 text-sm mt-1">Analisis pendapatan servis, beban kerja Teknisi Bengkel, dan konversi minat test drive.</p>
             </div>
 
             <!-- Date Filter Form -->
@@ -63,7 +63,7 @@
                     @forelse($servicesByType as $type => $count)
                         <div>
                             <div class="flex items-center justify-between text-xs font-bold text-slate-800 mb-1.5">
-                                <span class="capitalize">{{ $type }} Service</span>
+                                <span>{{ \App\Models\Service::formatServiceType($type) }}</span>
                                 <span class="font-mono tabular-nums">{{ $count }} Unit ({{ $totalServices > 0 ? round(($count / $totalServices) * 100) : 0 }}%)</span>
                             </div>
                             <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
@@ -78,7 +78,7 @@
 
             <!-- Performa Mekanik -->
             <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8">
-                <h2 class="font-black text-lg text-slate-900 pb-4 border-b border-slate-100">Beban Kerja & Performa Mekanik</h2>
+                <h2 class="font-black text-lg text-slate-900 pb-4 border-b border-slate-100">Beban Kerja & Performa Teknisi Bengkel</h2>
 
                 <!-- Mobile Cards -->
                 <div class="mt-4 space-y-3 md:hidden">
@@ -100,7 +100,7 @@
                     <table class="w-full text-left border-collapse text-sm">
                         <thead>
                             <tr class="text-[11px] uppercase tracking-wider text-slate-600 font-bold border-b border-slate-200">
-                                <th class="pb-3">Nama Mekanik</th>
+                                <th class="pb-3">Nama Teknisi Bengkel</th>
                                 <th class="pb-3 text-center">Ditugaskan</th>
                                 <th class="pb-3 text-right">Diselesaikan</th>
                             </tr>

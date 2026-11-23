@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none">
+  <rect width="640" height="320" rx="24" fill="#F8FAFC"/>
+  <path d="M128 214h384c14 0 24-10 24-24v-20c0-13-8-24-20-28l-68-22-46-46c-12-12-28-18-45-18H248c-18 0-35 7-47 20l-42 44-35 12c-12 4-20 15-20 28v30c0 14 10 24 24 24z" fill="#E2E8F0"/>
+  <path d="M226 118l30-32c6-6 14-10 23-10h74c10 0 20 4 27 11l30 31H226z" fill="#F8FAFC"/>
+  <circle cx="204" cy="214" r="34" fill="#CBD5E1"/>
+  <circle cx="204" cy="214" r="16" fill="#F8FAFC"/>
+  <circle cx="440" cy="214" r="34" fill="#CBD5E1"/>
+  <circle cx="440" cy="214" r="16" fill="#F8FAFC"/>
+  <text x="320" y="286" text-anchor="middle" font-family="system-ui, sans-serif" font-size="14" font-weight="600" fill="#64748B">Foto Unit Belum Tersedia</text>
+</svg>

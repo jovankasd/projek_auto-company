@@ -68,11 +68,13 @@ class UserController extends Controller
     {
         $this->authorize('create', User::class);
 
+        $allowedStaffRoles = array_map(fn (UserRole $r): string => $r->value, $this->staffRoles());
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'phone_number' => ['required', 'string', 'max:20'],
-            'role' => ['required', Rule::enum(UserRole::class)],
+            'role' => ['required', Rule::in($allowedStaffRoles)],
             'password' => ['required', Password::defaults()],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -105,11 +107,16 @@ class UserController extends Controller
     {
         $this->authorize('update', $user);
 
+        $allowedRoles = array_map(fn (UserRole $r): string => $r->value, $this->staffRoles());
+        if ($user->isCustomer()) {
+            $allowedRoles[] = UserRole::Customer->value;
+        }
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone_number' => ['required', 'string', 'max:20'],
-            'role' => ['required', Rule::enum(UserRole::class)],
+            'role' => ['required', Rule::in($allowedRoles)],
             'password' => ['nullable', Password::defaults()],
             'is_active' => ['nullable', 'boolean'],
         ]);

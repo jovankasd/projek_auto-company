@@ -42,11 +42,16 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        $user = $request->user();
+
+        if ($user->role !== null && ! $user->isCustomer()) {
+            return Redirect::route('profile.edit')
+                ->with('error', 'Akun staf internal tidak dapat dihapus mandiri. Hubungi Kepala Cabang untuk perubahan akses.');
+        }
+
         $request->validateWithBag('userDeletion', [
             'password' => ['required', 'current_password'],
         ]);
-
-        $user = $request->user();
 
         Auth::logout();
 

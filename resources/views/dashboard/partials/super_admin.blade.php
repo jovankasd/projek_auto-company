@@ -14,9 +14,9 @@
                     <svg class="w-3.5 h-3.5 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                     </svg>
-                    <span>Pusat Kendali Super Admin</span>
+                    <span>Pusat Kendali Kepala Cabang</span>
                 </span>
-                <span class="text-xs text-slate-600 font-medium">Pusat Integrasi Sales &bull; Admin Mekanik &bull; Customer</span>
+                <span class="text-xs text-slate-600 font-medium">Pusat Integrasi Sales Executive &bull; Teknisi Bengkel &bull; Pelanggan</span>
             </div>
             <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Executive Control Panel</h1>
             <p class="text-slate-600 text-sm mt-1">Kelola rincian operasional seluruh divisi, selesaikan kendala, dan kirimkan laporan terpadu ke Owner.</p>
@@ -62,7 +62,7 @@
                 </div>
                 <h2 class="text-xl sm:text-2xl font-black text-white">Kirim Laporan Resmi Operasional & Finansial ke Owner</h2>
                 <p class="text-slate-300 text-xs sm:text-sm mt-1">
-                    Super Admin bertugas memeriksa rincian permasalahan pada bagian <strong>Sales</strong>, <strong>Admin Mekanik</strong>, dan <strong>Customer</strong>. Klik tombol untuk memverifikasi dan mengirimkan hasil keseluruhan ke Owner.
+                    Kepala Cabang bertugas memeriksa rincian operasional pada bagian <strong>Sales Executive</strong>, <strong>Teknisi Bengkel</strong>, dan <strong>Pelanggan</strong>. Klik tombol untuk memverifikasi dan mengirimkan laporan terpadu ke Owner.
                 </p>
                 @if($lastReportNote)
                     <p class="text-xs text-blue-100 mt-2 bg-white/10 px-3 py-2 rounded-xl border border-white/15">
@@ -79,7 +79,7 @@
                        type="text" 
                        name="note" 
                        placeholder="Catatan ke Owner (opsional)..." 
-                       value="Laporan 3 Divisi (Sales, Admin Mekanik, Customer) telah diverifikasi lengkap."
+                       value="Laporan 3 Divisi (Sales Executive, Teknisi Bengkel, Pelanggan) telah diverifikasi lengkap."
                        class="min-h-[44px] px-4 py-2.5 rounded-xl bg-white/10 border border-white/25 text-white placeholder-slate-300 text-xs focus:ring-2 focus:ring-blue-400 focus:outline-none sm:min-w-[260px]">
                 
                 <button type="submit" 
@@ -97,7 +97,7 @@
     <div class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="text-lg font-black text-slate-900">Pusat Rincian & Permasalahan 3 Divisi Operasional</h2>
-            <span class="text-xs text-slate-600 font-semibold">Tanggung Jawab Super Admin</span>
+            <span class="text-xs text-slate-600 font-semibold">Tanggung Jawab Kepala Cabang</span>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -112,7 +112,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
                                 </svg>
                             </span>
-                            <h3 class="font-black text-slate-900 text-sm">Divisi Sales & Showroom</h3>
+                            <h3 class="font-black text-slate-900 text-sm">Divisi Sales Executive</h3>
                         </div>
                         <span class="text-xs font-bold text-emerald-700">{{ $kpis['active_units'] }} Unit Aktif</span>
                     </div>
@@ -120,7 +120,7 @@
                     <div class="mt-4 space-y-3">
                         <div class="p-3 bg-slate-50 rounded-2xl flex items-center justify-between text-xs">
                             <span class="text-slate-600 font-medium">Permohonan Test Drive Pending:</span>
-                            <span class="font-mono tabular-nums font-bold text-amber-800">{{ $pendingTestDrives->count() }} Permintaan</span>
+                            <span class="font-mono tabular-nums font-bold text-amber-800">{{ $pendingTestDrivesCount ?? $pendingTestDrives->count() }} Permintaan</span>
                         </div>
 
                         <!-- Daftar Lead Menunggu -->
@@ -167,15 +167,15 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                                 </svg>
                             </span>
-                            <h3 class="font-black text-slate-900 text-sm">Divisi Admin Mekanik</h3>
+                            <h3 class="font-black text-slate-900 text-sm">Divisi Teknisi Bengkel</h3>
                         </div>
-                        <span class="text-xs font-bold text-amber-800">{{ $mechanics->count() }} Mekanik</span>
+                        <span class="text-xs font-bold text-amber-800">{{ $mechanics->count() }} Teknisi</span>
                     </div>
 
                     <div class="mt-4 space-y-3">
                         <div class="p-3 bg-slate-50 rounded-2xl flex items-center justify-between text-xs">
-                            <span class="text-slate-600 font-medium">Servis Butuh Penugasan Mekanik:</span>
-                            <span class="font-mono tabular-nums font-bold text-blue-700">{{ $unassignedServices->count() }} Unit</span>
+                            <span class="text-slate-600 font-medium">Servis Butuh Penugasan Teknisi:</span>
+                            <span class="font-mono tabular-nums font-bold text-blue-700">{{ $unassignedServicesCount ?? $unassignedServices->count() }} Unit</span>
                         </div>
 
                         <!-- Daftar Servis Menunggu -->
@@ -227,7 +227,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                                 </svg>
                             </span>
-                            <h3 class="font-black text-slate-900 text-sm">Divisi Customer & Pengguna</h3>
+                            <h3 class="font-black text-slate-900 text-sm">Layanan Pelanggan &amp; Staf</h3>
                         </div>
                         <span class="text-xs font-bold text-blue-700">{{ $totalCustomers }} Pelanggan</span>
                     </div>
@@ -250,7 +250,7 @@
 
                 <div class="pt-4 mt-4 border-t border-slate-100 flex items-center gap-2">
                     <a href="{{ route('users.index') }}" class="w-full min-h-[44px] inline-flex items-center justify-center bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition">
-                        Kelola Akun & Pelanggan
+                        Kelola Akun Staf
                     </a>
                 </div>
             </div>
@@ -424,18 +424,18 @@
                             </div>
                             <p class="text-xs font-semibold text-slate-800 truncate mt-0.5">{{ $srv->car_model }} &bull; {{ $srv->customer?->name ?? 'Pelanggan' }}</p>
                             <p class="text-[11px] text-slate-600 mt-0.5">
-                                Mekanik: <span class="font-bold text-slate-800">{{ $srv->mechanic ? $srv->mechanic->name : 'Belum Ditugaskan' }}</span>
+                                Teknisi: <span class="font-bold text-slate-800">{{ $srv->mechanic ? $srv->mechanic->name : 'Belum Ditugaskan' }}</span>
                             </p>
                         </div>
                         <div class="text-right shrink-0 flex flex-col items-end gap-1.5">
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border {{ $srv->status->color() }}">
                                 {{ $srv->status->label() }}
                             </span>
-                            @if(! $srv->assigned_mechanic_id || $srv->status->value === 'pending')
+                            @if((! $srv->assigned_mechanic_id || $srv->status->value === 'pending') && ! in_array($srv->status->value, ['completed', 'cancelled'], true))
                                 <button type="button" 
                                         @click="openAssign({{ \Illuminate\Support\Js::from(['id' => $srv->id, 'ticket_number' => $srv->ticket_number, 'car_model' => $srv->car_model, 'assign_url' => route('services.assign', $srv)]) }})"
                                         class="min-h-[44px] px-3 inline-flex items-center rounded-xl text-xs font-bold text-blue-700 hover:bg-blue-50 transition">
-                                    Tugaskan Mekanik
+                                    Tugaskan Teknisi
                                 </button>
                             @endif
                         </div>
@@ -494,7 +494,7 @@
              x-transition:enter-end="opacity-100 scale-100">
             <div class="flex items-start justify-between gap-3">
                 <div>
-                    <h3 id="assign-mechanic-title" class="font-black text-lg text-slate-900">Tugaskan Mekanik</h3>
+                    <h3 id="assign-mechanic-title" class="font-black text-lg text-slate-900">Tugaskan Teknisi Bengkel</h3>
                     <p class="text-xs text-slate-600 mt-1" x-text="selectedService ? 'Tiket: ' + selectedService.ticket_number + ' (' + selectedService.car_model + ')' : ''"></p>
                 </div>
                 <button type="button" @click="assignModalOpen = false" aria-label="Tutup modal penugasan" class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 transition -mt-1 -mr-1">
@@ -508,9 +508,9 @@
                 @csrf
                 @method('PATCH')
                 <div>
-                    <label for="assign_mechanic_select" class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Pilih Mekanik</label>
+                    <label for="assign_mechanic_select" class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Pilih Teknisi Bengkel</label>
                     <select id="assign_mechanic_select" name="assigned_mechanic_id" required class="w-full min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none">
-                        <option value="">-- Pilih Mekanik Tersedia --</option>
+                        <option value="">-- Pilih Teknisi Bengkel Tersedia --</option>
                         @foreach($mechanics as $mech)
                             <option value="{{ $mech->id }}">{{ $mech->name }} ({{ $mech->email }})</option>
                         @endforeach

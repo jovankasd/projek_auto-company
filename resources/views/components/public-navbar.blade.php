@@ -1,6 +1,16 @@
 @props(['onShowroom' => false])
 
-<header x-data="{ mobileMenuOpen: false }"
+<header x-data="{
+            mobileMenuOpen: false,
+            savedTicketCount: 0,
+            refreshTicketCount() {
+                try {
+                    const list = JSON.parse(localStorage.getItem('dealerpro_saved_tickets') || '[]');
+                    this.savedTicketCount = Array.isArray(list) ? list.length : 0;
+                } catch (e) { this.savedTicketCount = 0; }
+            }
+        }"
+        x-init="refreshTicketCount(); window.addEventListener('saved-tickets-updated', () => refreshTicketCount()); window.addEventListener('storage', () => refreshTicketCount());"
         @keydown.escape.window="mobileMenuOpen = false"
         class="sticky top-0 z-40 h-[72px] backdrop-blur-md bg-white/80 border-b border-slate-200/80 transition-colors">
     <div class="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
@@ -59,6 +69,10 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
                     <span>Cek Tiket</span>
+                    <span x-show="savedTicketCount > 0"
+                          x-cloak
+                          x-text="savedTicketCount"
+                          class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-blue-500 text-[10px] font-extrabold text-white"></span>
                 </a>
             @endauth
 

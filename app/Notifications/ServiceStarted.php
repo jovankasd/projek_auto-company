@@ -32,15 +32,15 @@ class ServiceStarted extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        $url = url('/dashboard/services/'.$this->service->id);
+        $url = route('ticket.receipt', ['ticket' => $this->service->ticket_number]);
 
         return (new MailMessage)
             ->subject('Pengerjaan Dimulai: '.$this->service->ticket_number)
             ->greeting('Halo, '.$notifiable->name.'!')
-            ->line('Kendaraan Anda '.$this->service->vehicle_model.' ('.$this->service->vehicle_plate_number.') saat ini sedang dalam proses pengerjaan oleh tim mekanik.')
+            ->line('Kendaraan Anda '.$this->service->vehicle_model.' ('.$this->service->vehicle_plate_number.') saat ini sedang dalam proses pengerjaan oleh tim Teknisi Bengkel.')
             ->line('Tiket Servis: '.$this->service->ticket_number)
-            ->action('Pantau Progres Langsung', $url)
-            ->line('Anda dapat melihat rincian pembaruan suku cadang dan log pengerjaan secara langsung di dashboard.');
+            ->action('Pantau Progres & E-Ticket', $url)
+            ->line('Anda dapat melihat rincian pembaruan suku cadang dan log pengerjaan secara langsung.');
     }
 
     /**
@@ -50,7 +50,7 @@ class ServiceStarted extends Notification implements ShouldQueue
     {
         return [
             'title' => 'Pengerjaan Servis Dimulai',
-            'message' => 'Mekanik telah memulai pengerjaan unit '.$this->service->vehicle_model.' ('.$this->service->ticket_number.')',
+            'message' => 'Teknisi Bengkel telah memulai pengerjaan unit '.$this->service->vehicle_model.' ('.$this->service->ticket_number.')',
             'url' => '/dashboard/services/'.$this->service->id,
             'icon' => 'clock',
             'color' => 'amber',
@@ -61,6 +61,8 @@ class ServiceStarted extends Notification implements ShouldQueue
 
     public function toWhatsApp(object $notifiable): string
     {
-        return "Halo {$notifiable->name},\nKendaraan Anda ({$this->service->vehicle_model} - {$this->service->vehicle_plate_number}) dengan tiket *{$this->service->ticket_number}* sedang dikerjakan oleh tim mekanik. Pantau langsung di: ".url('/dashboard/services/'.$this->service->id);
+        $url = route('ticket.receipt', ['ticket' => $this->service->ticket_number]);
+
+        return "Halo {$notifiable->name},\nKendaraan Anda ({$this->service->vehicle_model} - {$this->service->vehicle_plate_number}) dengan tiket *{$this->service->ticket_number}* sedang dikerjakan oleh tim Teknisi Bengkel. Pantau langsung di: ".$url;
     }
 }

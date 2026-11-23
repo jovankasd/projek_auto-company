@@ -76,7 +76,7 @@
                         </svg>
                     </div>
                     <span class="text-xs font-bold text-slate-900">2. Dikonfirmasi</span>
-                    <span class="text-[11px] text-slate-600 mt-0.5">Mekanik ditugaskan</span>
+                    <span class="text-[11px] text-slate-600 mt-0.5">Teknisi ditugaskan</span>
                 </div>
 
                 <!-- Step 3: In Progress -->
@@ -124,12 +124,12 @@
                 <p class="font-extrabold text-lg text-slate-900 mt-1">{{ $service->service_date?->translatedFormat('d F Y') ?? '-' }}</p>
                 <p class="text-xs text-slate-600 mt-0.5 tabular-nums">Pukul {{ sprintf('%02d:00', $service->slot_hour) }} WIB</p>
                 <div class="mt-4 pt-4 border-t border-slate-100 text-xs text-slate-600">
-                    <span class="capitalize">Paket: {{ $service->service_type }}</span>
+                    <span>Paket: {{ $service->service_type_label }}</span>
                 </div>
             </div>
 
             <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6">
-                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Mekanik Bertugas</span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Teknisi Bengkel</span>
                 <p class="font-extrabold text-lg text-slate-900 mt-1" x-text="mechanicName">
                     {{ $service->mechanic ? $service->mechanic->name : 'Belum Ditugaskan' }}
                 </p>

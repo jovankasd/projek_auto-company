@@ -9,17 +9,39 @@ class AuditObserver
 {
     public function created(Model $model): void
     {
-        $this->log('created', $model, null, $model->toArray());
+        $this->log('created', $model, null, $this->sanitize($model->toArray()));
     }
 
     public function updated(Model $model): void
     {
-        $this->log('updated', $model, $model->getOriginal(), $model->getDirty());
+        $changes = $model->getChanges();
+        if (empty($changes)) {
+            $changes = $model->getDirty();
+        }
+        unset($changes['updated_at']);
+
+        if (empty($changes)) {
+            return;
+        }
+
+        $oldValues = array_intersect_key($model->getOriginal(), $changes);
+        $this->log('updated', $model, $this->sanitize($oldValues), $this->sanitize($changes));
     }
 
     public function deleted(Model $model): void
     {
-        $this->log('deleted', $model, $model->toArray(), null);
+        $this->log('deleted', $model, $this->sanitize($model->toArray()), null);
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private function sanitize(array $values): array
+    {
+        unset($values['password'], $values['remember_token']);
+
+        return $values;
     }
 
     /**

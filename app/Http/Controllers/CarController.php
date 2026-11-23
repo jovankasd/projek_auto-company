@@ -10,6 +10,8 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -65,8 +67,9 @@ class CarController extends Controller
         $this->authorize('create', Car::class);
 
         $categories = CarCategory::cases();
+        $nextSortOrder = ((int) Car::max('sort_order')) + 1;
 
-        return view('dashboard.cars.create', compact('categories'));
+        return view('dashboard.cars.create', compact('categories', 'nextSortOrder'));
     }
 
     public function store(Request $request, CarSlugGenerator $slugGenerator, ImageOptimizer $imageOptimizer): RedirectResponse
@@ -95,10 +98,16 @@ class CarController extends Controller
             'dimensions' => ['nullable', 'array'],
             'features' => ['nullable', 'array'],
             'features.*' => ['nullable', 'string', 'max:100'],
-            'hero_image' => ['nullable', 'file', 'mimes:png,webp,jpg,jpeg', 'max:2048'],
-            'gallery_images.*' => ['nullable', 'file', 'mimes:png,webp,jpg,jpeg', 'max:2048'],
+            'hero_image' => ['nullable', 'file', 'mimes:png,webp,jpg,jpeg', 'max:5120'],
+            'gallery_images' => ['nullable', 'array', 'max:10'],
+            'gallery_images.*' => ['nullable', 'file', 'mimes:png,webp,jpg,jpeg', 'max:5120'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
+        ], [
+            'hero_image.max' => 'Ukuran foto utama maksimal 5MB.',
+            'hero_image.mimes' => 'Format foto utama harus PNG, WebP, atau JPG/JPEG.',
+            'gallery_images.max' => 'Maksimal 10 foto galeri per unit.',
+            'gallery_images.*.max' => 'Ukuran setiap foto galeri maksimal 5MB.',
         ]);
 
         $slug = $slugGenerator->generate($validated['brand'], $validated['model_name'], (int) $validated['year']);
@@ -145,8 +154,8 @@ class CarController extends Controller
             'hero_image_transparent' => $heroImagePath,
             'hero_image_alt' => "{$validated['brand']} {$validated['model_name']} {$validated['year']} {$validated['color_name']}",
             'gallery_images' => $galleryPaths,
-            'meta_title' => $validated['meta_title'] ?? "{$validated['brand']} {$validated['model_name']} | AUTO COMPANY",
-            'meta_description' => $validated['meta_description'] ?? "Unit {$validated['brand']} {$validated['model_name']} {$validated['year']} tersedia di AUTO COMPANY.",
+            'meta_title' => $validated['meta_title'] ?? "{$validated['brand']} {$validated['model_name']} | Dealer Pro (AUTO COMPANY)",
+            'meta_description' => $validated['meta_description'] ?? "Unit {$validated['brand']} {$validated['model_name']} {$validated['year']} tersedia di Dealer Pro (AUTO COMPANY).",
         ]);
 
         return redirect()->route('cars.index')->with('success', "Mobil {$car->brand} {$car->model_name} berhasil ditambahkan.");
@@ -194,10 +203,18 @@ class CarController extends Controller
             'dimensions' => ['nullable', 'array'],
             'features' => ['nullable', 'array'],
             'features.*' => ['nullable', 'string', 'max:100'],
-            'hero_image' => ['nullable', 'file', 'mimes:png,webp,jpg,jpeg', 'max:2048'],
-            'gallery_images.*' => ['nullable', 'file', 'mimes:png,webp,jpg,jpeg', 'max:2048'],
+            'hero_image' => ['nullable', 'file', 'mimes:png,webp,jpg,jpeg', 'max:5120'],
+            'gallery_images' => ['nullable', 'array', 'max:10'],
+            'gallery_images.*' => ['nullable', 'file', 'mimes:png,webp,jpg,jpeg', 'max:5120'],
+            'remove_gallery_images' => ['nullable', 'array'],
+            'remove_gallery_images.*' => ['string'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
+        ], [
+            'hero_image.max' => 'Ukuran foto utama maksimal 5MB.',
+            'hero_image.mimes' => 'Format foto utama harus PNG, WebP, atau JPG/JPEG.',
+            'gallery_images.max' => 'Maksimal 10 foto galeri per unit.',
+            'gallery_images.*.max' => 'Ukuran setiap foto galeri maksimal 5MB.',
         ]);
 
         if ($car->brand !== $validated['brand'] || $car->model_name !== $validated['model_name'] || (int) $car->year !== (int) $validated['year']) {
@@ -212,8 +229,25 @@ class CarController extends Controller
             );
         }
 
+        $currentGallery = is_array($car->gallery_images) ? $car->gallery_images : [];
+        $toRemove = array_values(array_filter($validated['remove_gallery_images'] ?? []));
+        if (! empty($toRemove)) {
+            $currentGallery = array_values(array_filter($currentGallery, function (string $path) use ($toRemove): bool {
+                if (in_array($path, $toRemove, true)) {
+                    $storageRelative = str_starts_with($path, 'storage/') ? substr($path, 8) : ltrim($path, '/');
+                    if (Storage::disk('public')->exists($storageRelative)) {
+                        Storage::disk('public')->delete($storageRelative);
+                    }
+
+                    return false;
+                }
+
+                return true;
+            }));
+            $car->gallery_images = $currentGallery;
+        }
+
         if ($request->hasFile('gallery_images')) {
-            $currentGallery = $car->gallery_images ?? [];
             foreach ($request->file('gallery_images') as $idx => $galleryFile) {
                 $currentGallery[] = $imageOptimizer->optimizeAndStore(
                     $galleryFile,
@@ -283,6 +317,8 @@ class CarController extends Controller
         foreach ($validated['order'] as $item) {
             Car::where('id', $item['id'])->update(['sort_order' => $item['sort_order']]);
         }
+
+        Cache::forget('showroom_cars');
 
         return response()->json(['success' => true, 'message' => 'Urutan mobil berhasil disimpan.']);
     }

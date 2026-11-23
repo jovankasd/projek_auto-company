@@ -25,3 +25,14 @@
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
+
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}

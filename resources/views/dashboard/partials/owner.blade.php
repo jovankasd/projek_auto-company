@@ -13,7 +13,7 @@
             </div>
             <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Laporan Eksekutif & Hasil Usaha</h1>
             <p class="text-slate-300 text-sm mt-1 max-w-2xl">
-                Pantau hasil akhir finansial, performa penjualan Sales, aktivitas bengkel Admin Mekanik, dan perkembangan Customer secara ringkas dan terpadu.
+                Pantau hasil akhir finansial, performa penjualan Sales Executive, aktivitas bengkel Teknisi Bengkel, dan perkembangan Pelanggan secara ringkas dan terpadu.
             </p>
         </div>
 
@@ -43,7 +43,7 @@
             </div>
             <div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <h2 class="font-extrabold text-slate-900 text-base">Status Laporan Terverifikasi dari Super Admin</h2>
+                    <h2 class="font-extrabold text-slate-900 text-base">Status Laporan Terverifikasi dari Kepala Cabang</h2>
                     @if($lastReportSubmittedAt)
                         <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200">
                             Resmi Terkirim
@@ -60,12 +60,12 @@
                     </p>
                     @if($lastReportNote)
                         <p class="text-xs text-blue-950 bg-blue-50 px-3 py-2 rounded-xl border border-blue-100 mt-2">
-                            Catatan Super Admin: &ldquo;{{ $lastReportNote }}&rdquo;
+                            Catatan Kepala Cabang: &ldquo;{{ $lastReportNote }}&rdquo;
                         </p>
                     @endif
                 @else
                     <p class="text-xs text-slate-600 mt-1">
-                        Data real-time 3 divisi (Sales, Admin Mekanik, Customer) otomatis dihimpun di bawah ini. Super Admin dapat mengirimkan notifikasi rekap resmi sewaktu-waktu.
+                        Data real-time 3 divisi (Sales Executive, Teknisi Bengkel, Pelanggan) otomatis dihimpun di bawah ini. Kepala Cabang dapat mengirimkan notifikasi rekap resmi sewaktu-waktu.
                     </p>
                 @endif
             </div>
@@ -330,7 +330,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
                             </svg>
                         </span>
-                        <h3 class="font-black text-slate-900 text-sm">Laporan Divisi Sales</h3>
+                        <h3 class="font-black text-slate-900 text-sm">Laporan Divisi Sales Executive</h3>
                     </div>
                     <span class="text-xs font-bold text-emerald-700">Showroom Mobil</span>
                 </div>
@@ -369,7 +369,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                             </svg>
                         </span>
-                        <h3 class="font-black text-slate-900 text-sm">Laporan Divisi Admin Mekanik</h3>
+                        <h3 class="font-black text-slate-900 text-sm">Laporan Divisi Teknisi Bengkel</h3>
                     </div>
                     <span class="text-xs font-bold text-amber-700">Workshop & Onderdil</span>
                 </div>
@@ -407,7 +407,7 @@
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                             </svg>
                         </span>
-                        <h3 class="font-black text-slate-900 text-sm">Laporan Divisi Customer</h3>
+                        <h3 class="font-black text-slate-900 text-sm">Laporan Layanan Pelanggan</h3>
                     </div>
                     <span class="text-xs font-bold text-blue-700">Basis Pelanggan</span>
                 </div>
@@ -429,8 +429,8 @@
                         <strong class="font-mono tabular-nums font-bold text-slate-900">Rp {{ number_format($avgTicket, 0, ',', '.') }}</strong>
                     </div>
                     <div class="flex items-center justify-between p-3 bg-slate-50 rounded-2xl">
-                        <span class="text-slate-600">Status Retensi & Kepuasan:</span>
-                        <strong class="font-bold text-emerald-700">Tinggi (Repeat Service)</strong>
+                        <span class="text-slate-600">Pelanggan Repeat Servis (&ge;2x):</span>
+                        <strong class="font-mono tabular-nums font-bold text-emerald-700">{{ $repeatCustomersCount ?? 0 }} Pelanggan</strong>
                     </div>
                 </div>
             </div>
@@ -441,7 +441,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
                 <div>
                     <h3 class="font-black text-lg text-slate-900">Suku Cadang Paling Sering Digunakan untuk Perbaikan Unit</h3>
-                    <p class="text-xs text-slate-600 mt-0.5">Daftar onderdil mobil terlaris yang dipasang oleh Admin Mekanik bulan ini.</p>
+                    <p class="text-xs text-slate-600 mt-0.5">Daftar onderdil mobil terlaris yang dipasang oleh Teknisi Bengkel bulan ini.</p>
                 </div>
                 <span class="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-200">
                     Rotasi Suku Cadang
@@ -531,7 +531,7 @@
                             <p class="text-xs text-slate-600 font-mono">{{ $srv->car_model }} ({{ $srv->license_plate }})</p>
                         </div>
                         <div class="flex items-center justify-between text-xs text-slate-600 pt-2 border-t border-slate-200/70">
-                            <span>{{ $srv->mechanic?->name ?? 'Admin Mekanik' }}</span>
+                            <span>{{ $srv->mechanic?->name ?? 'Teknisi Bengkel' }}</span>
                             <span>{{ $srv->completed_at ? $srv->completed_at->translatedFormat('d M Y, H:i') : 'Belum selesai' }}</span>
                         </div>
                     </a>
@@ -546,7 +546,7 @@
                             <th class="py-3 px-4 rounded-l-xl">No. Tiket</th>
                             <th class="py-3 px-4">Pelanggan & Kendaraan</th>
                             <th class="py-3 px-4">Tanggal Selesai</th>
-                            <th class="py-3 px-4">Mekanik</th>
+                            <th class="py-3 px-4">Teknisi Bengkel</th>
                             <th class="py-3 px-4">Rincian Item</th>
                             <th class="py-3 px-4 rounded-r-xl text-right">Total Biaya (Pemasukan)</th>
                         </tr>
@@ -565,7 +565,7 @@
                                     {{ $srv->completed_at ? $srv->completed_at->translatedFormat('d M Y, H:i') : 'Belum selesai' }}
                                 </td>
                                 <td class="py-4 px-4 text-xs font-medium text-slate-700">
-                                    {{ $srv->mechanic?->name ?? 'Admin Mekanik' }}
+                                    {{ $srv->mechanic?->name ?? 'Teknisi Bengkel' }}
                                 </td>
                                 <td class="py-4 px-4 text-xs text-slate-600">
                                     {{ $srv->items->count() }} item (part & labor)

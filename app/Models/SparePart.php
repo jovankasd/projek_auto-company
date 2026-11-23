@@ -87,6 +87,12 @@ class SparePart extends Model
                     if (file_exists(public_path('storage/'.$this->image_path))) {
                         return asset('storage/'.$this->image_path);
                     }
+                    $storageRelative = str_starts_with($this->image_path, 'storage/')
+                        ? substr($this->image_path, 8)
+                        : ltrim($this->image_path, '/');
+                    if (file_exists(storage_path('app/public/'.$storageRelative))) {
+                        return route('media.public', ['path' => $storageRelative]);
+                    }
                     if (file_exists(public_path('images/spare-parts/'.basename($this->image_path)))) {
                         return asset('images/spare-parts/'.basename($this->image_path));
                     }

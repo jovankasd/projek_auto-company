@@ -66,7 +66,7 @@
                 </div>
                 <div>
                     <span class="text-xs uppercase text-slate-600 font-semibold">Jenis Servis</span>
-                    <p class="font-bold text-base text-slate-900 mt-0.5 capitalize">{{ $activeService->service_type }} Service</p>
+                    <p class="font-bold text-base text-slate-900 mt-0.5">{{ $activeService->service_type_label }}</p>
                     <p class="text-xs text-slate-600">Odometer: {{ number_format($activeService->odometer_km, 0, ',', '.') }} KM</p>
                 </div>
                 <div>
@@ -75,7 +75,7 @@
                     <p class="text-xs text-slate-600">Pukul {{ sprintf('%02d:00', $activeService->slot_hour) }} WIB</p>
                 </div>
                 <div>
-                    <span class="text-xs uppercase text-slate-600 font-semibold">Mekanik Penanggung Jawab</span>
+                    <span class="text-xs uppercase text-slate-600 font-semibold">Teknisi Bengkel</span>
                     <p class="font-bold text-base text-slate-900 mt-0.5">
                         {{ $activeService->mechanic ? $activeService->mechanic->name : 'Menunggu Penugasan' }}
                     </p>
@@ -210,10 +210,10 @@
             @endphp
             <div class="mt-6 flex flex-col md:flex-row items-center gap-6 bg-slate-50 p-6 rounded-2xl border border-slate-200/70">
                 <div class="w-full md:w-48 h-32 rounded-xl bg-white border border-slate-200/70 overflow-hidden flex items-center justify-center shrink-0">
-                    @if($upcomingTestDrive->car?->hero_image_transparent)
-                        <img src="{{ asset($upcomingTestDrive->car->hero_image_transparent) }}" alt="{{ $upcomingTestDrive->car?->model_name ?? $carTitle }}" class="w-full h-full object-contain p-2">
+                    @if($upcomingTestDrive->car)
+                        <img src="{{ $upcomingTestDrive->car->hero_image_url }}" alt="{{ $upcomingTestDrive->car->model_name ?? $carTitle }}" class="w-full h-full object-contain p-2">
                     @else
-                        <span class="font-bold text-xs uppercase text-slate-600">{{ $upcomingTestDrive->car?->brand ?? 'Unit' }}</span>
+                        <span class="font-bold text-xs uppercase text-slate-600">Unit</span>
                     @endif
                 </div>
                 <div class="flex-1 w-full space-y-2">

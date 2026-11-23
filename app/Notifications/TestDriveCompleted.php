@@ -33,14 +33,17 @@ class TestDriveCompleted extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $carModel = $this->testDrive->car->model_name ?? 'Unit Kendaraan';
+        $url = $this->testDrive->ticket_number
+            ? route('ticket.receipt', ['ticket' => $this->testDrive->ticket_number])
+            : url('/');
 
         return (new MailMessage)
             ->subject('Terima Kasih Telah Mencoba: '.$carModel)
             ->greeting('Halo, '.$notifiable->name.'!')
-            ->line('Terima kasih telah mencoba sesi test drive unit '.$carModel.' bersama AUTO COMPANY.')
+            ->line('Terima kasih telah mencoba sesi test drive unit '.$carModel.' bersama Dealer Pro (AUTO COMPANY).')
             ->line('Kami berharap Anda menikmati sensasi berkendara yang luar biasa.')
-            ->action('Jelajahi Promo & Paket Pembelian', url('/'))
-            ->line('Tim sales kami siap membantu Anda dengan informasi harga, simulasi kredit, dan penawaran terbaik.');
+            ->action('Lihat Bukti Sesi Test Drive', $url)
+            ->line('Tim Sales Executive kami siap membantu Anda dengan informasi harga, simulasi kredit, dan penawaran terbaik.');
     }
 
     /**
@@ -64,6 +67,6 @@ class TestDriveCompleted extends Notification implements ShouldQueue
     {
         $carModel = $this->testDrive->car->model_name ?? 'Mobil';
 
-        return "Halo {$notifiable->name},\nTerima kasih telah mencoba sesi test drive unit *{$carModel}* bersama AUTO COMPANY. Hubungi sales kami untuk penawaran dan promo spesial pembelian unit!";
+        return "Halo {$notifiable->name},\nTerima kasih telah mencoba sesi test drive unit *{$carModel}* bersama Dealer Pro (AUTO COMPANY). Hubungi Sales Executive kami untuk penawaran dan promo spesial pembelian unit!";
     }
 }

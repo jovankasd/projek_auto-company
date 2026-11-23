@@ -58,7 +58,7 @@
                                         <p class="text-xs font-mono text-slate-600">{{ $srv->vehicle_plate_number }}</p>
                                     </td>
                                     <td class="py-4 px-6">
-                                        <span class="font-semibold capitalize text-slate-900">{{ $srv->service_type }}</span>
+                                        <span class="font-semibold text-slate-900">{{ $srv->service_type_label }}</span>
                                         <p class="text-xs text-slate-600">Odo: {{ number_format($srv->odometer_km, 0, ',', '.') }} KM</p>
                                     </td>
                                     <td class="py-4 px-6 font-mono tabular-nums font-bold text-slate-900">

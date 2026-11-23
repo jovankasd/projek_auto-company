@@ -100,12 +100,8 @@
                                     </td>
                                     <td class="py-4 px-6">
                                         <div class="flex items-center gap-3">
-                                            <div class="w-12 h-10 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
-                                                @if($car->hero_image_transparent)
-                                                    <img src="{{ asset($car->hero_image_transparent) }}" alt="{{ $car->model_name }}" class="w-full h-full object-contain p-1">
-                                                @else
-                                                    <span class="text-[10px] font-bold text-slate-600">IMG</span>
-                                                @endif
+                                            <div class="w-16 h-11 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+                                                <img src="{{ $car->hero_image_url }}" alt="{{ $car->brand }} {{ $car->model_name }}" class="w-full h-full object-contain p-1">
                                             </div>
                                             <div>
                                                 <p class="font-extrabold text-slate-900 leading-snug">{{ $car->brand }} {{ $car->model_name }}</p>
@@ -181,12 +177,8 @@
                         <div class="p-5 space-y-3">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-14 h-11 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
-                                        @if($car->hero_image_transparent)
-                                            <img src="{{ asset($car->hero_image_transparent) }}" alt="{{ $car->model_name }}" class="w-full h-full object-contain p-1">
-                                        @else
-                                            <span class="text-[10px] font-bold text-slate-600">IMG</span>
-                                        @endif
+                                    <div class="w-16 h-11 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden">
+                                        <img src="{{ $car->hero_image_url }}" alt="{{ $car->brand }} {{ $car->model_name }}" class="w-full h-full object-contain p-1">
                                     </div>
                                     <div class="min-w-0">
                                         <p class="font-extrabold text-sm text-slate-900 truncate">{{ $car->brand }} {{ $car->model_name }}</p>

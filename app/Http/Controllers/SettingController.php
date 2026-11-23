@@ -12,7 +12,7 @@ class SettingController extends Controller
     public function edit(): View
     {
         if (! auth()->user()->isSuperAdmin()) {
-            abort(403, 'Hanya Super Admin yang dapat mengakses pengaturan.');
+            abort(403, 'Hanya Kepala Cabang yang dapat mengakses pengaturan.');
         }
 
         $allSettings = Setting::all()->groupBy('group');
@@ -23,7 +23,7 @@ class SettingController extends Controller
     public function update(Request $request): RedirectResponse
     {
         if (! auth()->user()->isSuperAdmin()) {
-            abort(403, 'Hanya Super Admin yang dapat mengubah pengaturan.');
+            abort(403, 'Hanya Kepala Cabang yang dapat mengubah pengaturan.');
         }
 
         $validated = $request->validate([

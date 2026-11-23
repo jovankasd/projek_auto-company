@@ -13,10 +13,10 @@ enum UserRole: string
     public function label(): string
     {
         return match ($this) {
-            self::Customer => 'Customer',
-            self::Sales => 'Sales',
-            self::Mekanik => 'Admin Mekanik',
-            self::SuperAdmin => 'Super Admin',
+            self::Customer => 'Pelanggan',
+            self::Sales => 'Sales Executive',
+            self::Mekanik => 'Teknisi Bengkel',
+            self::SuperAdmin => 'Kepala Cabang',
             self::Owner => 'Owner',
         };
     }

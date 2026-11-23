@@ -33,16 +33,20 @@ class TestDriveApproved extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $carModel = $this->testDrive->car->model_name ?? 'Unit Kendaraan';
-        $salesName = $this->testDrive->sales ? $this->testDrive->sales->name : 'Sales Representative';
+        $salesName = $this->testDrive->sales ? $this->testDrive->sales->name : 'Sales Executive';
+        $url = $this->testDrive->ticket_number
+            ? route('ticket.receipt', ['ticket' => $this->testDrive->ticket_number])
+            : url('/');
 
         return (new MailMessage)
             ->subject('Jadwal Test Drive Disetujui: '.$carModel)
             ->greeting('Halo, '.$notifiable->name.'!')
             ->line('Selamat! Pengajuan test drive Anda untuk unit '.$carModel.' telah disetujui.')
-            ->line('Jadwal Pelaksanaan: '.$this->testDrive->preferred_date->translatedFormat('l, d F Y'))
-            ->line('Sales Pendamping: '.$salesName)
-            ->line('Lokasi: '.($this->testDrive->pickup_location ?? 'Showroom Resmi AUTO COMPANY'))
-            ->action('Lihat Detail Jadwal', url('/dashboard/my-test-drives'))
+            ->line('Nomor Tiket: '.($this->testDrive->ticket_number ?? '-'))
+            ->line('Jadwal Pelaksanaan: '.$this->testDrive->preferred_date->translatedFormat('l, d F Y • H:i').' WIB')
+            ->line('Sales Executive Pendamping: '.$salesName)
+            ->line('Lokasi: '.($this->testDrive->pickup_location ?? 'Showroom Resmi Dealer Pro (AUTO COMPANY)'))
+            ->action('Lihat & Cetak E-Ticket', $url)
             ->line('Harap membawa SIM A asli yang masih berlaku saat kehadiran.');
     }
 
@@ -66,8 +70,11 @@ class TestDriveApproved extends Notification implements ShouldQueue
     public function toWhatsApp(object $notifiable): string
     {
         $carModel = $this->testDrive->car->model_name ?? 'Mobil';
-        $salesName = $this->testDrive->sales ? $this->testDrive->sales->name : 'Sales Representative';
+        $salesName = $this->testDrive->sales ? $this->testDrive->sales->name : 'Sales Executive';
+        $url = $this->testDrive->ticket_number
+            ? route('ticket.receipt', ['ticket' => $this->testDrive->ticket_number])
+            : url('/');
 
-        return "Halo {$notifiable->name},\nSelamat! Jadwal test drive unit *{$carModel}* Anda telah disetujui untuk tanggal {$this->testDrive->preferred_date->translatedFormat('d M Y')}. Sales kami ({$salesName}) akan mendampingi Anda di lokasi. Harap membawa SIM A asli.";
+        return "Halo {$notifiable->name},\nSelamat! Jadwal test drive unit *{$carModel}* (Tiket {$this->testDrive->ticket_number}) Anda telah disetujui untuk tanggal {$this->testDrive->preferred_date->translatedFormat('d M Y')}. Sales Executive kami ({$salesName}) akan mendampingi Anda di lokasi. Harap membawa SIM A asli. E-Ticket: {$url}";
     }
 }

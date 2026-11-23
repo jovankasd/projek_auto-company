@@ -21,19 +21,25 @@ class ImageOptimizer
         }
 
         $targetPath = $storageDir.'/'.$targetFilename;
+        $converted = false;
 
-        // Cek apakah ekstensi GD aktif
-        if (extension_loaded('gd')) {
-            $this->processWithGd($file->getRealPath(), $targetPath, 2000, 85);
-        } else {
-            // Fallback aman jika GD belum diaktifkan di php.ini
-            $extension = strtolower($file->getClientOriginalExtension());
-            if ($extension === 'webp') {
-                copy($file->getRealPath(), $targetPath);
-            } else {
-                $targetFilename = $filename.'.'.$extension;
-                $targetPath = $storageDir.'/'.$targetFilename;
-                copy($file->getRealPath(), $targetPath);
+        // Cek apakah ekstensi GD & dukungan WebP aktif
+        if (extension_loaded('gd') && function_exists('imagewebp')) {
+            $converted = $this->processWithGd($file->getRealPath(), $targetPath, 2000, 85) && file_exists($targetPath);
+        }
+
+        if (! $converted) {
+            // Fallback aman jika GD/WebP belum aktif atau gagal mengonversi
+            $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'png');
+            if (! in_array($extension, ['png', 'jpg', 'jpeg', 'webp'], true)) {
+                $extension = 'png';
+            }
+
+            $targetFilename = $filename.'.'.$extension;
+            $targetPath = $storageDir.'/'.$targetFilename;
+
+            if (! copy($file->getRealPath(), $targetPath)) {
+                throw new \RuntimeException('Gagal menyimpan berkas gambar ke penyimpanan publik.');
             }
         }
 

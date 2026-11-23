@@ -40,7 +40,7 @@ class TestDrivePolicy
 
     public function create(User $user): bool
     {
-        return $user->isCustomer() || $user->isSuperAdmin();
+        return (bool) $user->is_active;
     }
 
     public function approve(User $user, TestDrive $testDrive): bool
