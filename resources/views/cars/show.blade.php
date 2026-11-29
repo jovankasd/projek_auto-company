@@ -46,7 +46,7 @@
             ],
         ];
     @endphp
-    <script type="application/ld+json">@json($carSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)</script>
+    <script type="application/ld+json">@json($carSchema, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE)</script>
 
     <x-font-head />
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -389,9 +389,7 @@
     <x-public-footer />
 
     <!-- Toast Notifications -->
-    <div class="fixed top-24 right-4 sm:right-6 z-40 space-y-3 max-w-sm w-full pointer-events-none"
-         role="status"
-         aria-live="polite">
+    <div role="status" aria-live="polite" class="fixed top-20 right-4 sm:right-6 z-[60] space-y-3 max-w-sm w-full pointer-events-none">
         <template x-for="toast in toasts" :key="toast.id">
             <div x-show="toast.visible"
                  class="pointer-events-auto p-4 rounded-2xl shadow-lg border text-sm flex items-start gap-3"
@@ -647,7 +645,8 @@
                                id="srv_plate"
                                name="vehicle_plate_number"
                                x-model="serviceForm.vehicle_plate_number"
-                               placeholder="B 1234 XYZ"
+                               @input="serviceForm.vehicle_plate_number = $event.target.value.toUpperCase()"
+                               placeholder="B 1234 ABC"
                                required
                                class="w-full min-h-[44px] px-3.5 py-2.5 text-sm border border-slate-200/90 rounded-xl focus:border-blue-600 focus:ring-2 focus:ring-blue-600/20 focus:outline-none shadow-sm uppercase">
                     </div>
@@ -952,10 +951,26 @@
                     this.serviceModalOpen = false;
                 },
                 copyTicketNumber(code) {
-                    if (navigator.clipboard && navigator.clipboard.writeText) {
-                        navigator.clipboard.writeText(code).catch(() => {});
+                    if (!code) return;
+                    if (navigator.clipboard && window.isSecureContext) {
+                        navigator.clipboard.writeText(code)
+                            .then(() => this.addToast('Nomor tiket ' + code + ' berhasil disalin!', 'success'))
+                            .catch(() => this.addToast('Gagal menyalin otomatis. Salin manual: ' + code, 'info'));
+                        return;
                     }
-                    this.addToast('Nomor tiket ' + code + ' berhasil disalin!', 'success');
+                    const ta = document.createElement('textarea');
+                    ta.value = code;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try {
+                        document.execCommand('copy');
+                        this.addToast('Nomor tiket ' + code + ' berhasil disalin!', 'success');
+                    } catch (e) {
+                        this.addToast('Salin manual nomor tiket: ' + code, 'info');
+                    }
+                    document.body.removeChild(ta);
                 },
                 addToast(message, type = 'info') {
                     const id = Date.now() + Math.random();
@@ -988,6 +1003,7 @@
                         const data = await res.json();
                         if (res.ok) {
                             this.closeModals();
+                            form.reset();
                             this.addToast(data.message || 'Pengajuan test drive berhasil dikirim!', 'success');
                             if (data.ticket_number) {
                                 this.openReceiptModal(data.ticket_number, data.summary);
@@ -1019,6 +1035,7 @@
                         const data = await res.json();
                         if (res.ok) {
                             this.closeModals();
+                            form.reset();
                             this.addToast(data.message || 'Booking servis berhasil!', 'success');
                             if (data.ticket_number) {
                                 this.openReceiptModal(data.ticket_number, data.summary);

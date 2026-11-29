@@ -15,8 +15,13 @@ class ServicePolicy
 
     public function view(User $user, Service $service): bool
     {
-        if ($user->isSuperAdmin() || $user->isMekanik() || $user->isOwner()) {
+        if ($user->isSuperAdmin() || $user->isOwner()) {
             return true;
+        }
+
+        if ($user->isMekanik()) {
+            return $service->assigned_mechanic_id === $user->id
+                || is_null($service->assigned_mechanic_id);
         }
 
         return $service->customer_id === $user->id;
@@ -77,6 +82,10 @@ class ServicePolicy
 
     public function cancel(User $user, Service $service): bool
     {
+        if (! $service->status->canTransitionTo(ServiceStatus::Cancelled)) {
+            return false;
+        }
+
         if ($user->isSuperAdmin()) {
             return true;
         }

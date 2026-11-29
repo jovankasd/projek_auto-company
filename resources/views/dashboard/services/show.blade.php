@@ -290,10 +290,9 @@
                 @endforeach
             </div>
         </div>
-    </div>
 
-    <!-- Modal Tambah Onderdil (untuk Mekanik/Admin) -->
-    @can('addItem', $service)
+        <!-- Modal Tambah Onderdil (untuk Mekanik/Admin) -->
+        @can('addItem', $service)
         <div x-show="itemModalOpen"
              x-cloak
              role="dialog"
@@ -362,5 +361,6 @@
                 </form>
             </div>
         </div>
-    @endcan
+        @endcan
+    </div>
 </x-dashboard-layout>

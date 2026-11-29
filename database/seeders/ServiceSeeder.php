@@ -53,7 +53,7 @@ class ServiceSeeder extends Seeder
                 ],
                 'logs' => [
                     ['from' => null, 'to' => 'pending', 'notes' => 'Booking servis dibuat oleh pelanggan.'],
-                    ['from' => 'pending', 'to' => 'confirmed', 'notes' => 'Mekanik Agus ditugaskan.'],
+                    ['from' => 'pending', 'to' => 'confirmed', 'notes' => 'Teknisi Rudi Hartono ditugaskan.'],
                     ['from' => 'confirmed', 'to' => 'in_progress', 'notes' => 'Pengerjaan dimulai di stall 1.'],
                 ],
             ],

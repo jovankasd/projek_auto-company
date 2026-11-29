@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Models\AuditLog;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 
 class AuditObserver
 {
@@ -41,6 +42,18 @@ class AuditObserver
     {
         unset($values['password'], $values['remember_token']);
 
+        if (isset($values['driver_license_id']) && is_string($values['driver_license_id']) && $values['driver_license_id'] !== '') {
+            $raw = $values['driver_license_id'];
+            $len = strlen($raw);
+            $values['driver_license_id'] = $len <= 4
+                ? str_repeat('*', $len)
+                : str_repeat('*', max(4, $len - 4)).substr($raw, -4);
+        }
+
+        if (isset($values['driver_license_image']) && is_string($values['driver_license_image']) && $values['driver_license_image'] !== '') {
+            $values['driver_license_image'] = '[REDACTED_PRIVATE_LICENSE_IMAGE]';
+        }
+
         return $values;
     }
 
@@ -50,6 +63,8 @@ class AuditObserver
      */
     private function log(string $event, Model $model, ?array $oldValues, ?array $newValues): void
     {
+        $userAgent = request()->userAgent();
+
         AuditLog::create([
             'user_id' => auth()->id(),
             'event' => $event,
@@ -58,7 +73,7 @@ class AuditObserver
             'old_values' => $oldValues,
             'new_values' => $newValues,
             'ip_address' => request()->ip(),
-            'user_agent' => request()->userAgent(),
+            'user_agent' => $userAgent !== null ? Str::limit($userAgent, 255, '') : null,
         ]);
     }
 }

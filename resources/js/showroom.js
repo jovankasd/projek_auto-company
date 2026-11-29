@@ -85,15 +85,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         tl.fromTo(
             car,
-            { x: 120, opacity: 0, scale: 0.92, filter: 'drop-shadow(0 15px 15px rgba(15,23,42,.12))' },
+            { x: 90, opacity: 0, scale: 0.94 },
             {
                 x: 0,
                 opacity: 1,
                 scale: 1,
-                filter: 'drop-shadow(0 25px 25px rgba(15,23,42,.22))',
-                duration: 0.75,
+                duration: 0.65,
                 ease: 'back.out(1.1)',
-                delay: 0.1,
+                delay: 0.05,
             }
         )
         .fromTo(bgText, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.60, ease: 'power3.out' }, '-=0.60')
@@ -138,7 +137,6 @@ document.addEventListener('DOMContentLoaded', () => {
         grabCursor: slidesCount > 1,
         keyboard: { enabled: slidesCount > 1 },
         loop: slidesCount > 1,
-        preloadImages: false,
         navigation: {
             nextEl: '[data-slide-next]',
             prevEl: '[data-slide-prev]',
@@ -152,8 +150,8 @@ document.addEventListener('DOMContentLoaded', () => {
             init(sw) {
                 window.__showroomSwiper = sw;
                 swiperContainer.swiper = sw;
+                prevSlideElement = sw.slides[sw.activeIndex] || null;
                 updateCounter(sw);
-                runHeroTimeline(sw);
                 syncToggleState(Boolean(sw.autoplay && sw.autoplay.running));
             },
             slideChangeTransitionStart(sw) {
@@ -185,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.__showroomSwiper = swiper;
     swiperContainer.swiper = swiper;
 
-    window.addEventListener('beforeunload', () => {
+    window.addEventListener('pagehide', () => {
         if (activeTimeline) activeTimeline.kill();
         if (swiper) swiper.destroy(true, true);
     });

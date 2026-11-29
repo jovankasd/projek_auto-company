@@ -72,27 +72,21 @@ class ReportController extends Controller
             ->groupBy('status')
             ->pluck('count', 'status');
 
-        // 3. Mechanic Performance
-        $mechanics = User::where('role', UserRole::Mekanik)->get()->map(function (User $mechanic) use ($startDate, $endDate) {
-            $assignedCount = Service::where('assigned_mechanic_id', $mechanic->id)
-                ->whereBetween('service_date', [
-                    Carbon::parse($startDate)->startOfDay(),
-                    Carbon::parse($endDate)->endOfDay(),
-                ])->count();
+        // 3. Mechanic Performance (1 query via withCount, bebas N+1)
+        $rangeStart = $parsedStart->copy()->startOfDay();
+        $rangeEnd = $parsedEnd->copy()->endOfDay();
 
-            $completedCount = Service::where('assigned_mechanic_id', $mechanic->id)
-                ->where('status', ServiceStatus::Completed)
-                ->whereBetween('service_date', [
-                    Carbon::parse($startDate)->startOfDay(),
-                    Carbon::parse($endDate)->endOfDay(),
-                ])->count();
-
-            return [
+        $mechanics = User::where('role', UserRole::Mekanik)
+            ->withCount([
+                'assignedServices as assigned_count' => fn ($q) => $q->whereBetween('service_date', [$rangeStart, $rangeEnd]),
+                'assignedServices as completed_count' => fn ($q) => $q->where('status', ServiceStatus::Completed)->whereBetween('service_date', [$rangeStart, $rangeEnd]),
+            ])
+            ->get()
+            ->map(fn (User $mechanic): array => [
                 'name' => $mechanic->name,
-                'assigned' => $assignedCount,
-                'completed' => $completedCount,
-            ];
-        });
+                'assigned' => (int) ($mechanic->assigned_count ?? 0),
+                'completed' => (int) ($mechanic->completed_count ?? 0),
+            ]);
 
         // 4. Most popular cars for test drive
         $popularCars = Car::withCount(['testDrives' => function ($q) use ($startDate, $endDate) {
@@ -134,6 +128,12 @@ class ReportController extends Controller
             ? trim((string) $validated['note'])
             : 'Laporan operasional seluruh divisi (Sales Executive, Teknisi Bengkel, dan Layanan Pelanggan) telah diverifikasi lengkap.';
 
+        // Pastikan akun Owner aktif tersedia sebelum mengirim laporan
+        $owners = User::where('role', UserRole::Owner)->where('is_active', true)->get();
+        if ($owners->isEmpty()) {
+            return back()->with('error', 'Belum ada akun Owner aktif yang dapat menerima laporan eksekutif.');
+        }
+
         // Simpan catatan waktu pengiriman
         Setting::set('last_report_submitted_at', now()->toDateTimeString(), 'reports');
         Setting::set('last_report_submitted_by', $user->name, 'reports');
@@ -147,7 +147,6 @@ class ReportController extends Controller
         ];
 
         // Kirimkan notifikasi ke semua akun Owner aktif
-        $owners = User::where('role', UserRole::Owner)->where('is_active', true)->get();
         foreach ($owners as $owner) {
             try {
                 $owner->notify(new ExecutiveReportNotification(

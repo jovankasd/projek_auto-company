@@ -6,7 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="robots" content="noindex, nofollow">
 
-        <title>{{ config('app.name', 'Laravel') }}</title>
+        <title>{{ config('app.name', 'Dealer Pro (AUTO COMPANY)') }}</title>
 
         <!-- Fonts -->
         <x-font-head />
@@ -18,7 +18,7 @@
         <div class="min-h-screen flex flex-col sm:justify-center items-center px-4 py-8 sm:pt-0 bg-slate-50">
             <div class="mb-6">
                 <a href="{{ route('home') }}" class="flex items-center gap-3 group rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 p-1">
-                    <img src="{{ asset('images/logo.jpg') }}" alt="Dealer Pro" class="h-10 w-10 rounded-xl object-cover border border-slate-200 shadow-sm">
+                    <img src="{{ asset('images/logo.jpg') }}" alt="Dealer Pro" class="h-10 w-auto max-w-[60px] rounded-xl object-contain bg-white p-0.5 border border-slate-200 shadow-sm">
                     <div>
                         <span class="font-display font-extrabold text-xl tracking-tight text-slate-900 block leading-none">Dealer Pro</span>
                         <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-600 block mt-1">AUTO COMPANY Portal</span>

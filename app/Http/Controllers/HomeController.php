@@ -31,7 +31,7 @@ class HomeController extends Controller
         $cars = Cache::remember('showroom_cars', 300, function () {
             return Car::available()
                 ->orderBy('sort_order')
-                ->with('promos')
+                ->with(['promos' => fn ($q) => $q->active()])
                 ->get();
         });
 
@@ -101,28 +101,48 @@ class HomeController extends Controller
         }
 
         $allowedPrefixes = ['cars/', 'spare-parts/', 'promos/'];
-        $isAllowed = false;
+        $matchedPrefix = null;
         foreach ($allowedPrefixes as $prefix) {
             if (str_starts_with($normalized, $prefix)) {
-                $isAllowed = true;
+                $matchedPrefix = $prefix;
                 break;
             }
         }
 
-        if (! $isAllowed) {
+        if ($matchedPrefix === null) {
             abort(404);
         }
 
-        $baseDir = realpath(storage_path('app/public'));
+        $allowedBaseDir = realpath(storage_path('app/public/'.rtrim($matchedPrefix, '/')));
         $fullPath = realpath(storage_path('app/public/'.$normalized));
 
-        if (! $baseDir || ! $fullPath || ! str_starts_with($fullPath, $baseDir) || ! is_file($fullPath)) {
+        if (
+            ! $allowedBaseDir
+            || ! $fullPath
+            || ! str_starts_with($fullPath, $allowedBaseDir.DIRECTORY_SEPARATOR)
+            || ! is_file($fullPath)
+        ) {
             abort(404);
         }
 
-        return response()->file($fullPath, [
-            'Cache-Control' => 'public, max-age=31536000',
-        ]);
+        $extension = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+        $allowedExtensions = ['webp', 'png', 'jpg', 'jpeg', 'svg'];
+        if (! in_array($extension, $allowedExtensions, true)) {
+            abort(404);
+        }
+
+        $headers = [
+            'Cache-Control' => 'public, max-age=31536000, immutable',
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+        if ($extension === 'svg') {
+            $headers['Content-Security-Policy'] = 'sandbox';
+        }
+
+        $response = response()->file($fullPath, $headers);
+        $response->setAutoEtag();
+
+        return $response;
     }
 
     public function contact(): View
@@ -302,12 +322,8 @@ class HomeController extends Controller
         ])));
 
         $matchingCustomerIds = User::query()
-            ->where(function ($q) use ($phoneVariants, $coreDigits) {
-                $q->whereIn('phone_number', $phoneVariants);
-                if (strlen($coreDigits) >= 8) {
-                    $q->orWhere('phone_number', 'like', '%'.$coreDigits);
-                }
-            })
+            ->whereNotNull('phone_number')
+            ->whereIn('phone_number', $phoneVariants)
             ->pluck('id');
 
         if ($matchingCustomerIds->isEmpty()) {
@@ -395,11 +411,15 @@ class HomeController extends Controller
     /**
      * Halaman E-Ticket / Bukti Reservasi resmi yang siap cetak (Print & QR Code).
      */
-    public function ticketReceipt(string $ticket): View
+    public function ticketReceipt(string $ticket): Response
     {
-        $data = $this->resolveTicketViewData($ticket);
+        $data = $this->resolveTicketViewData($ticket, includePdfAssets: false);
 
-        return view('tickets.receipt', $data);
+        return response()
+            ->view('tickets.receipt', $data)
+            ->header('Cache-Control', 'private, no-store, no-cache, must-revalidate, max-age=0')
+            ->header('Pragma', 'no-cache')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
     /**
@@ -407,36 +427,47 @@ class HomeController extends Controller
      */
     public function ticketPdf(string $ticket): Response
     {
-        $data = $this->resolveTicketViewData($ticket);
+        $data = $this->resolveTicketViewData($ticket, includePdfAssets: true);
         $cleanFilename = preg_replace('/[^A-Za-z0-9\-]/', '', $data['ticketNumber']) ?: 'TIKET';
 
         $pdf = Pdf::loadView('tickets.receipt-pdf', $data)
             ->setPaper('a4', 'portrait');
 
-        return $pdf->download("E-Ticket-{$cleanFilename}.pdf");
+        $response = $pdf->download("E-Ticket-{$cleanFilename}.pdf");
+        $response->headers->set('Cache-Control', 'private, no-store, no-cache, must-revalidate, max-age=0');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+
+        return $response;
     }
 
     /**
      * @return array<string, mixed>
      */
-    private function resolveTicketViewData(string $ticket): array
+    private function resolveTicketViewData(string $ticket, bool $includePdfAssets = false): array
     {
         $cleanTicket = strtoupper(trim($ticket));
 
         $dealerInfo = [
-            'name' => (string) Setting::get('site.name', 'Dealer Pro (AUTO COMPANY)'),
-            'tagline' => (string) Setting::get('site.tagline', 'Showroom Otomotif & Bengkel Resmi'),
-            'address' => (string) Setting::get('contact.address', 'Jl. Raya Otomotif No. 88, Jakarta Selatan'),
+            'name' => (string) Setting::get('seo.site_name', 'Dealer Pro (AUTO COMPANY)'),
+            'tagline' => (string) Setting::get('seo.tagline', 'Showroom Otomotif & Bengkel Resmi'),
+            'address' => (string) Setting::get('contact.address', 'Jl. Sudirman No. 88, Jakarta Selatan 12190'),
             'phone' => (string) Setting::get('contact.whatsapp', config('services.whatsapp.contact', '6281234567890')),
             'email' => (string) Setting::get('contact.email', 'info@autocompany.id'),
             'open_hour' => (int) Setting::get('booking.open_hour', 8),
             'close_hour' => (int) Setting::get('booking.close_hour', 17),
         ];
 
-        $logoPath = public_path('images/logo.jpg');
-        $logoDataUri = is_file($logoPath)
-            ? 'data:image/jpeg;base64,'.base64_encode((string) file_get_contents($logoPath))
-            : null;
+        $logoDataUri = null;
+        if ($includePdfAssets) {
+            $logoPath = public_path('images/logo.jpg');
+            $logoDataUri = is_file($logoPath)
+                ? 'data:image/jpeg;base64,'.base64_encode((string) file_get_contents($logoPath))
+                : null;
+        }
+
+        /** @var User|null $viewer */
+        $viewer = auth()->user();
 
         $service = Service::where('ticket_number', $cleanTicket)
             ->with(['customer', 'mechanic', 'items', 'statusLogs'])
@@ -444,6 +475,8 @@ class HomeController extends Controller
 
         if ($service) {
             $receiptUrl = route('ticket.receipt', ['ticket' => $service->ticket_number]);
+            $canViewFullPii = $viewer !== null && (! $viewer->isCustomer() || $viewer->id === $service->customer_id);
+            $rawPhone = $service->customer?->phone_number;
 
             return [
                 'type' => 'service',
@@ -451,11 +484,16 @@ class HomeController extends Controller
                 'service' => $service,
                 'testDrive' => null,
                 'dealer' => $dealerInfo,
+                'canViewFullPii' => $canViewFullPii,
+                'displayCustomerPhone' => $canViewFullPii
+                    ? ($rawPhone ?: '-')
+                    : self::maskSensitiveDigits($rawPhone),
+                'displayDriverLicenseId' => '-',
                 'logoDataUri' => $logoDataUri,
                 'receiptUrl' => $receiptUrl,
                 'pdfUrl' => route('ticket.pdf', ['ticket' => $service->ticket_number]),
-                'qrSvg' => QrSvgGenerator::svg($receiptUrl, 132),
-                'qrDataUri' => QrSvgGenerator::dataUri($receiptUrl, 128),
+                'qrSvg' => $includePdfAssets ? '' : QrSvgGenerator::svg($receiptUrl, 132),
+                'qrDataUri' => $includePdfAssets ? QrSvgGenerator::dataUri($receiptUrl, 128) : '',
             ];
         }
 
@@ -466,6 +504,9 @@ class HomeController extends Controller
         if ($testDrive) {
             $ticketCode = (string) $testDrive->ticket_number;
             $receiptUrl = route('ticket.receipt', ['ticket' => $ticketCode]);
+            $canViewFullPii = $viewer !== null && (! $viewer->isCustomer() || $viewer->id === $testDrive->customer_id);
+            $rawPhone = $testDrive->customer?->phone_number;
+            $rawSim = $testDrive->driver_license_id;
 
             return [
                 'type' => 'test_drive',
@@ -473,15 +514,41 @@ class HomeController extends Controller
                 'service' => null,
                 'testDrive' => $testDrive,
                 'dealer' => $dealerInfo,
+                'canViewFullPii' => $canViewFullPii,
+                'displayCustomerPhone' => $canViewFullPii
+                    ? ($rawPhone ?: '-')
+                    : self::maskSensitiveDigits($rawPhone),
+                'displayDriverLicenseId' => $canViewFullPii
+                    ? ($rawSim ?: '-')
+                    : self::maskSensitiveDigits($rawSim),
                 'logoDataUri' => $logoDataUri,
                 'receiptUrl' => $receiptUrl,
                 'pdfUrl' => route('ticket.pdf', ['ticket' => $ticketCode]),
-                'qrSvg' => QrSvgGenerator::svg($receiptUrl, 132),
-                'qrDataUri' => QrSvgGenerator::dataUri($receiptUrl, 128),
+                'qrSvg' => $includePdfAssets ? '' : QrSvgGenerator::svg($receiptUrl, 132),
+                'qrDataUri' => $includePdfAssets ? QrSvgGenerator::dataUri($receiptUrl, 128) : '',
             ];
         }
 
         abort(404, 'Nomor tiket reservasi tidak ditemukan.');
+    }
+
+    private static function maskSensitiveDigits(?string $value): string
+    {
+        $clean = trim((string) $value);
+        if ($clean === '') {
+            return '-';
+        }
+
+        $len = strlen($clean);
+        if ($len <= 4) {
+            return str_repeat('*', $len);
+        }
+
+        if ($len <= 8) {
+            return substr($clean, 0, 2).str_repeat('*', $len - 4).substr($clean, -2);
+        }
+
+        return substr($clean, 0, 3).str_repeat('*', $len - 7).substr($clean, -4);
     }
 
     private static function maskName(string $name): string

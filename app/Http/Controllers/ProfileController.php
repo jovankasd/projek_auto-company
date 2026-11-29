@@ -55,6 +55,8 @@ class ProfileController extends Controller
 
         Auth::logout();
 
+        $user->forceFill(['is_active' => false])->saveQuietly();
+        $user->revokeAccess();
         $user->delete();
 
         $request->session()->invalidate();

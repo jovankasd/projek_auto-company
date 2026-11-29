@@ -53,6 +53,15 @@ const COLORS = {
     red: '#dc2626',
 };
 
+function escapeHtml(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function formatRupiahFull(value) {
     return 'Rp ' + Math.round(Number(value) || 0).toLocaleString('id-ID');
 }
@@ -627,10 +636,11 @@ function buildSalesLollipopOption(cfg) {
                     return '';
                 }
                 const item = items[p.dataIndex];
-                const cat = item?.category ? ` (${item.category})` : '';
-                return `<div style="font-weight:700;">${item?.label ?? p.axisValue}${cat}</div>
+                const cat = item?.category ? ` (${escapeHtml(item.category)})` : '';
+                const safeLabel = escapeHtml(item?.label ?? p.axisValue);
+                return `<div style="font-weight:700;">${safeLabel}${cat}</div>
                     <div style="margin-top:3px;font-family:${FONT_MONO};color:#93c5fd;">
-                        ${p.value} Permintaan Test Drive
+                        ${Number(p.value) || 0} Permintaan Test Drive
                     </div>`;
             },
         }),
@@ -873,15 +883,29 @@ function initDashboardCharts() {
             return;
         }
 
-        const instance = echarts.init(el, undefined, { renderer: 'canvas' });
-        instance.setOption(option);
-        el.dataset.chartInitialized = 'true';
-        el._echartsInstance = instance;
+        const mountChart = () => {
+            if (el.dataset.chartInitialized === 'true') {
+                return;
+            }
+            if (el.clientWidth === 0 || el.clientHeight === 0) {
+                return;
+            }
+            const instance = echarts.init(el, undefined, { renderer: 'canvas' });
+            instance.setOption(option);
+            el.dataset.chartInitialized = 'true';
+            el._echartsInstance = instance;
+        };
+
+        mountChart();
 
         if (typeof ResizeObserver !== 'undefined') {
             const ro = new ResizeObserver(() => {
                 if (el.clientWidth > 0 && el.clientHeight > 0) {
-                    instance.resize();
+                    if (el.dataset.chartInitialized !== 'true') {
+                        mountChart();
+                    } else if (el._echartsInstance) {
+                        el._echartsInstance.resize();
+                    }
                 }
             });
             ro.observe(el);
@@ -940,11 +964,13 @@ if (document.readyState === 'loading') {
     initDashboardCharts();
 }
 
-window.addEventListener('resize', () => {
-    document.querySelectorAll('[data-echarts-config]').forEach((el) => {
-        const instance = echarts.getInstanceByDom(el);
-        if (instance && el.clientWidth > 0 && el.clientHeight > 0) {
-            instance.resize();
-        }
+if (typeof ResizeObserver === 'undefined') {
+    window.addEventListener('resize', () => {
+        document.querySelectorAll('[data-echarts-config]').forEach((el) => {
+            const instance = echarts.getInstanceByDom(el);
+            if (instance && el.clientWidth > 0 && el.clientHeight > 0) {
+                instance.resize();
+            }
+        });
     });
-});
+}

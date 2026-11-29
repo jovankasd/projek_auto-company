@@ -1,59 +1,8 @@
-<!DOCTYPE html>
-<html lang="id" class="h-full bg-gray-50 text-slate-900 scroll-smooth">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-
-    <title>{{ $cars->first()->meta_title ?? 'Dealer Pro : Showroom Mobil Premium & Booking Servis' }}</title>
-    <meta name="description" content="{{ $cars->first()->meta_description ?? 'Jelajahi koleksi mobil mewah dan sport terbaik dengan pengalaman visual 2.5D di Dealer Pro. Layanan booking servis dan test drive resmi.' }}">
-    <link rel="canonical" href="{{ url()->current() }}">
-
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:title" content="Dealer Pro : Showroom Mobil Premium & Booking Servis">
-    <meta property="og:description" content="Showroom mobil premium masa depan dengan pengalaman 2.5D. Jadwalkan test drive dan servis kendaraan Anda dengan mudah.">
-    <meta property="og:image" content="{{ asset('images/cars/ford-mustang-gt-2024.webp') }}">
-
-    <!-- Twitter -->
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Dealer Pro : Showroom Mobil Premium">
-    <meta name="twitter:description" content="Showroom mobil premium masa depan dengan pengalaman 2.5D. Jadwalkan test drive dan servis resmi.">
-    <meta name="twitter:image" content="{{ asset('images/cars/ford-mustang-gt-2024.webp') }}">
-
-    <!-- Schema.org JSON-LD (AutoDealer) -->
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "AutoDealer",
-        "name": "Dealer Pro",
-        "description": "Showroom mobil premium dan pusat servis kendaraan modern di Indonesia.",
-        "url": "{{ url('/') }}",
-        "telephone": "+62-21-555-0199",
-        "address": {
-            "@type": "PostalAddress",
-            "streetAddress": "Jl. Sudirman No. 88",
-            "addressLocality": "Jakarta Selatan",
-            "addressRegion": "DKI Jakarta",
-            "postalCode": "12190",
-            "addressCountry": "ID"
-        },
-        "openingHoursSpecification": [
-            {
-                "@type": "OpeningHoursSpecification",
-                "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-                "opens": "08:00",
-                "closes": "18:00"
-            }
-        ]
-    }
-    </script>
-
-    <x-font-head />
-    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/showroom.js'])
-</head>
 @php
+    $siteName = (string) \App\Models\Setting::get('seo.site_name', 'Dealer Pro (AUTO COMPANY)');
+    $siteTagline = (string) \App\Models\Setting::get('seo.tagline', 'Showroom Mobil Premium & Booking Servis');
+    $contactAddress = (string) \App\Models\Setting::get('contact.address', 'Jl. Sudirman No. 88, Jakarta Selatan 12190');
+    $contactPhone = preg_replace('/\D+/', '', (string) \App\Models\Setting::get('contact.whatsapp', config('services.whatsapp.contact', '6281234567890'))) ?: '6281234567890';
     $bookingOpenHour = (int) \App\Models\Setting::get('booking.open_hour', 8);
     $bookingCloseHour = (int) \App\Models\Setting::get('booking.close_hour', 17);
     if ($bookingCloseHour < $bookingOpenHour) {
@@ -62,7 +11,59 @@
     }
     $bookingMaxPerSlot = (int) \App\Models\Setting::get('booking.max_per_slot', 3);
     $showGuestContactInputs = ! auth()->check() || ! auth()->user()->isCustomer();
+    $dealerSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'AutoDealer',
+        'name' => $siteName,
+        'description' => $siteTagline,
+        'url' => url('/'),
+        'telephone' => '+'.$contactPhone,
+        'address' => [
+            '@type' => 'PostalAddress',
+            'streetAddress' => $contactAddress,
+            'addressLocality' => 'Jakarta Selatan',
+            'addressRegion' => 'DKI Jakarta',
+            'postalCode' => '12190',
+            'addressCountry' => 'ID',
+        ],
+        'openingHoursSpecification' => [[
+            '@type' => 'OpeningHoursSpecification',
+            'dayOfWeek' => ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+            'opens' => sprintf('%02d:00', $bookingOpenHour),
+            'closes' => sprintf('%02d:00', $bookingCloseHour),
+        ]],
+    ];
 @endphp
+<!DOCTYPE html>
+<html lang="id" class="h-full bg-gray-50 text-slate-900 scroll-smooth">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <title>{{ $siteName }} : {{ $siteTagline }}</title>
+    <meta name="description" content="{{ $siteTagline }}. Jelajahi koleksi mobil pilihan dengan pengalaman visual 2.5D di {{ $siteName }}. Layanan booking servis dan test drive resmi.">
+    <link rel="canonical" href="{{ url()->current() }}">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ url()->current() }}">
+    <meta property="og:title" content="{{ $siteName }} : {{ $siteTagline }}">
+    <meta property="og:description" content="{{ $siteTagline }}. Jadwalkan test drive dan servis kendaraan Anda dengan mudah.">
+    <meta property="og:image" content="{{ asset('images/cars/ford-mustang-gt-2024.webp') }}">
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $siteName }} : {{ $siteTagline }}">
+    <meta name="twitter:description" content="{{ $siteTagline }}. Jadwalkan test drive dan servis resmi.">
+    <meta name="twitter:image" content="{{ asset('images/cars/ford-mustang-gt-2024.webp') }}">
+
+    <!-- Schema.org JSON-LD (AutoDealer) -->
+    <script type="application/ld+json">@json($dealerSchema, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE)</script>
+
+    <x-font-head />
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/showroom.js'])
+</head>
 <body class="min-h-full bg-slate-50 font-sans text-slate-900 antialiased overflow-x-hidden selection:bg-blue-600 selection:text-white"
       x-data="showroomApp({
           initialModal: @js(session('open_modal')),
@@ -105,9 +106,15 @@
                                 <span class="inline-flex items-center rounded-full px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider {{ $car->category->color() ?? 'bg-blue-50 text-blue-700 border-blue-200' }} border shadow-sm mb-2.5">
                                     {{ $car->category->label() }}
                                 </span>
-                                <h1 class="font-display text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                                    {{ $car->brand }} <span class="text-blue-600">{{ $car->model_name }}</span>
-                                </h1>
+                                @if($loop->first)
+                                    <h1 class="font-display text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                                        {{ $car->brand }} <span class="text-blue-600">{{ $car->model_name }}</span>
+                                    </h1>
+                                @else
+                                    <h2 class="font-display text-2xl sm:text-4xl lg:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                                        {{ $car->brand }} <span class="text-blue-600">{{ $car->model_name }}</span>
+                                    </h2>
+                                @endif
                                 <p class="font-mono text-base sm:text-xl font-bold text-slate-800 mt-1.5 tabular-nums">
                                     {{ $car->price_formatted }}
                                     <span class="text-xs font-sans text-slate-600 font-medium ml-1">OTR Jakarta</span>
@@ -182,10 +189,10 @@
                         <div class="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center mb-4 text-slate-600">
                             <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
                         </div>
-                        <h2 class="font-display text-2xl font-bold text-slate-800 mb-2">Showroom Sedang Disiapkan</h2>
-                        <p class="text-slate-600 text-sm max-w-md mb-6">Katalog mobil belum tersedia di database saat ini. Silakan jalankan seeder di lingkungan pengembangan atau hubungi staf kami.</p>
-                        <a href="{{ route('home') }}" class="inline-flex items-center justify-center min-h-[44px] bg-slate-900 text-white px-6 py-3 rounded-xl text-sm font-semibold hover:bg-blue-600 transition active:scale-[0.98] shadow-sm">
-                            Muat Ulang Halaman
+                        <h1 class="font-display text-2xl font-bold text-slate-800 mb-2">Showroom Sedang Diperbarui</h1>
+                        <p class="text-slate-600 text-sm max-w-md mb-6">Katalog kendaraan showroom belum tersedia saat ini. Silakan hubungi tim konsultan kami untuk informasi ketersediaan unit terbaru.</p>
+                        <a href="{{ route('contact.index') }}" class="inline-flex items-center justify-center min-h-[44px] bg-slate-900 text-white px-6 py-3 rounded-xl text-sm font-semibold hover:bg-blue-600 transition active:scale-[0.98] shadow-sm">
+                            Hubungi Tim Konsultan
                         </a>
                     </div>
                 @endforelse
@@ -258,7 +265,7 @@
     <!-- =====================================================================
          SEKSI 1: PROFIL ARSITEKTUR OPERASIONAL & DIVISI RESMI DEALER PRO
          ===================================================================== -->
-    <section id="tentang-kami" class="bg-white border-t border-slate-200/80 py-20 sm:py-24">
+    <section id="tentang-kami" class="scroll-mt-20 bg-white border-t border-slate-200/80 py-20 sm:py-24">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
                 <!-- Left Column: Editorial Lead + Operational Specification Table -->
@@ -279,15 +286,15 @@
                     <dl class="rounded-2xl bg-slate-50/90 border border-slate-200/80 divide-y divide-slate-200/80 text-sm px-5">
                         <div class="py-3.5 flex items-baseline justify-between gap-4">
                             <dt class="text-xs font-semibold uppercase tracking-wider text-slate-600">Lokasi Showroom &amp; Workshop</dt>
-                            <dd class="font-semibold text-slate-900 text-right">Jl. Sudirman No. 88, Jakarta Selatan</dd>
+                            <dd class="font-semibold text-slate-900 text-right">{{ $contactAddress }}</dd>
                         </div>
                         <div class="py-3.5 flex items-baseline justify-between gap-4">
                             <dt class="text-xs font-semibold uppercase tracking-wider text-slate-600">Jam Operasional Resmi</dt>
-                            <dd class="font-mono font-bold text-slate-900 text-right tabular-nums">Senin - Sabtu / 08:00 - 18:00 WIB</dd>
+                            <dd class="font-mono font-bold text-slate-900 text-right tabular-nums">Senin - Sabtu / {{ sprintf('%02d:00 - %02d:00 WIB', $bookingOpenHour, $bookingCloseHour) }}</dd>
                         </div>
                         <div class="py-3.5 flex items-baseline justify-between gap-4">
                             <dt class="text-xs font-semibold uppercase tracking-wider text-slate-600">Kapasitas Stall Bengkel</dt>
-                            <dd class="font-mono font-bold text-slate-900 text-right tabular-nums">Maks. 3 Unit / Slot Jam</dd>
+                            <dd class="font-mono font-bold text-slate-900 text-right tabular-nums">Maks. {{ $bookingMaxPerSlot }} Unit / Slot Jam</dd>
                         </div>
                         <div class="py-3.5 flex items-baseline justify-between gap-4">
                             <dt class="text-xs font-semibold uppercase tracking-wider text-slate-600">Inventaris Katalog Aktif</dt>
@@ -599,6 +606,16 @@
                     </button>
                 </div>
             @else
+                @php
+                    $partsSearchIndex = $spareParts->map(function ($part) {
+                        $partCatVal = $part->category->value ?? (string) $part->category;
+                        $compatBrands = is_array($part->car_brand_compatibility) ? implode(', ', $part->car_brand_compatibility) : '';
+                        return [
+                            'cat' => $partCatVal,
+                            'text' => strtolower($part->name . ' ' . $part->brand . ' ' . $part->part_number . ' ' . $compatBrands),
+                        ];
+                    })->values();
+                @endphp
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     @foreach($spareParts as $part)
                         @php
@@ -661,6 +678,16 @@
                             </div>
                         </div>
                     @endforeach
+                </div>
+                <div x-show="{{ json_encode($partsSearchIndex) }}.filter(p => (partCategoryFilter === 'all' || partCategoryFilter === p.cat) && (partSearch.trim() === '' || p.text.includes(partSearch.toLowerCase().trim()))).length === 0"
+                     x-cloak
+                     class="mt-4 rounded-3xl bg-slate-50 border border-slate-200/80 p-10 text-center">
+                    <p class="text-base font-bold text-slate-900">Tidak ada suku cadang yang sesuai dengan pencarian Anda.</p>
+                    <p class="text-sm text-slate-600 mt-1">Coba ubah kata kunci atau pilih kategori komponen lainnya.</p>
+                    <button type="button" @click="partSearch = ''; partCategoryFilter = 'all'"
+                            class="mt-4 inline-flex items-center justify-center min-h-[44px] rounded-xl bg-slate-900 text-white px-5 py-2.5 text-xs font-bold uppercase tracking-wider hover:bg-blue-600 transition shadow-sm">
+                        Reset Pencarian
+                    </button>
                 </div>
             @endif
         </div>
@@ -989,7 +1016,13 @@
                                 <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-mono text-xs font-bold tracking-wider" x-text="ticketResult?.ticket_number"></span>
                                 <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-800 text-xs font-bold uppercase tracking-wider"
                                       x-text="ticketResult?.type === 'service' ? 'Tiket Servis Bengkel' : 'Tiket Test Drive'"></span>
-                                <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800"
+                                <span class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider"
+                                      :class="{
+                                          'bg-emerald-100 text-emerald-800': ticketResult?.status === 'completed',
+                                          'bg-blue-100 text-blue-800': ['in_progress', 'approved', 'confirmed'].includes(ticketResult?.status),
+                                          'bg-red-100 text-red-800': ['cancelled', 'rejected'].includes(ticketResult?.status),
+                                          'bg-amber-100 text-amber-800': !['completed', 'in_progress', 'approved', 'confirmed', 'cancelled', 'rejected'].includes(ticketResult?.status)
+                                      }"
                                       x-text="ticketResult?.status_label"></span>
                             </div>
                             <p class="mt-2 text-sm text-slate-700">
@@ -1207,8 +1240,8 @@
 
     <x-public-footer :on-showroom="true" />
 
-    <!-- Layer 40: Toast Notifications Container -->
-    <div class="fixed top-24 right-4 sm:right-6 z-40 space-y-3 max-w-sm w-full pointer-events-none"
+    <!-- Layer 60: Toast Notifications Container (di atas modal z-50) -->
+    <div class="fixed top-24 right-4 sm:right-6 z-[60] space-y-3 max-w-sm w-full pointer-events-none"
          role="status"
          aria-live="polite">
         <template x-for="toast in toasts" :key="toast.id">
@@ -1802,7 +1835,7 @@
 
                     if (config.initialModal === 'test_drive') {
                         this.testDriveModalOpen = true;
-                    } else if (config.initialModal === 'service') {
+                    } else if (config.initialModal === 'service' || config.initialModal === 'service_booking') {
                         this.serviceModalOpen = true;
                     }
 

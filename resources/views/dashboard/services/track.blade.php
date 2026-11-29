@@ -23,7 +23,7 @@
                 </a>
                 <div class="flex flex-wrap items-center gap-3">
                     <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900 font-mono">{{ $service->ticket_number }}</h1>
-                    <span :class="currentStatusBadgeClass" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border {{ $service->status->color() }}">
+                    <span :class="currentStatusBadgeClass" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border">
                         <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
                         <span x-text="currentStatusLabel">{{ $service->status->label() }}</span>
                     </span>
@@ -32,11 +32,17 @@
 
             <!-- Live Polling Status Indicator -->
             <div class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-slate-200/80 shadow-sm self-start sm:self-auto">
-                <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
-                <span class="text-xs font-semibold text-slate-700">Pelacakan Langsung Aktif</span>
+                <span class="relative inline-flex rounded-full h-2.5 w-2.5" :class="pollError ? 'bg-amber-500' : (['completed', 'cancelled'].includes(status) ? 'bg-slate-400' : 'bg-emerald-500')"></span>
+                <span class="text-xs font-semibold text-slate-700" x-text="pollError ? 'Koneksi terputus — mencoba ulang' : (['completed', 'cancelled'].includes(status) ? 'Status Final' : 'Pelacakan Langsung Aktif')">Pelacakan Langsung Aktif</span>
                 <span class="text-xs text-slate-600 font-mono" x-show="lastChecked">&middot; <span x-text="lastChecked"></span></span>
             </div>
         </div>
+
+        <template x-if="status === 'cancelled'">
+            <div class="rounded-2xl bg-red-50 border border-red-200 p-4 text-sm text-red-800 font-medium">
+                Booking servis ini telah dibatalkan.
+            </div>
+        </template>
 
         <!-- Upper Progress Stepper Bar -->
         <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 sm:p-8">
@@ -273,15 +279,21 @@
                 totalCostFormatted: @js('Rp' . number_format($service->total_cost, 0, ',', '.')),
                 statusStreamUrl: @js(route('services.status-stream', $service, false)),
                 loading: false,
+                pollError: false,
                 lastChecked: '',
                 pollingInterval: null,
                 logs: @json($statusLogsData ?? []),
 
                 initTracker() {
                     this.updateTimestamp();
-                    // Polling setiap 30 detik (PRD §7)
+                    if (['completed', 'cancelled'].includes(this.status)) {
+                        return;
+                    }
+                    // Polling setiap 30 detik (PRD §7), jeda saat tab disembunyikan
                     this.pollingInterval = setInterval(() => {
-                        this.fetchStatus();
+                        if (!document.hidden) {
+                            this.fetchStatus();
+                        }
                     }, 30000);
                 },
 
@@ -311,10 +323,18 @@
                             this.mechanicName = data.mechanic_name;
                             this.totalCostFormatted = data.total_cost_formatted;
                             this.logs = data.logs;
+                            this.pollError = false;
                             this.updateTimestamp();
+
+                            if (['completed', 'cancelled'].includes(this.status) && this.pollingInterval) {
+                                clearInterval(this.pollingInterval);
+                                this.pollingInterval = null;
+                            }
+                        } else {
+                            this.pollError = true;
                         }
                     } catch (error) {
-                        console.error('[ServiceTracker Polling Error]', error);
+                        this.pollError = true;
                     } finally {
                         this.loading = false;
                     }

@@ -85,55 +85,63 @@ class ServiceController extends Controller
         ]);
 
         $nextStatus = ServiceStatus::from($validated['status']);
-        $currentStatus = $service->status instanceof ServiceStatus ? $service->status : ServiceStatus::from((string) $service->status);
 
-        // 1. Guard: Transisi yang diizinkan sesuai state machine
-        if (! $currentStatus->canTransitionTo($nextStatus)) {
-            $message = "Transisi dari status {$currentStatus->label()} ke {$nextStatus->label()} tidak diizinkan.";
-            if ($request->wantsJson()) {
-                return response()->json(['message' => $message], 422);
+        $transitionError = DB::transaction(function () use ($service, $nextStatus, $validated): ?string {
+            /** @var Service $lockedService */
+            $lockedService = Service::whereKey($service->id)->lockForUpdate()->firstOrFail();
+            $currentStatus = $lockedService->status instanceof ServiceStatus
+                ? $lockedService->status
+                : ServiceStatus::from((string) $lockedService->status);
+
+            // 1. Guard: Transisi yang diizinkan sesuai state machine
+            if (! $currentStatus->canTransitionTo($nextStatus)) {
+                return "Transisi dari status {$currentStatus->label()} ke {$nextStatus->label()} tidak diizinkan.";
             }
 
-            return back()->with('error', $message);
-        }
-
-        // 2. Guard: Tidak boleh selesai tanpa ada service_items
-        if ($nextStatus === ServiceStatus::Completed && $service->items()->count() === 0) {
-            $message = 'Tidak dapat menyelesaikan servis tanpa rincian item onderdil atau jasa pengerjaan.';
-            if ($request->wantsJson()) {
-                return response()->json(['message' => $message], 422);
+            // 2. Guard: Tidak boleh selesai tanpa ada service_items
+            if ($nextStatus === ServiceStatus::Completed && $lockedService->items()->count() === 0) {
+                return 'Tidak dapat menyelesaikan servis tanpa rincian item onderdil atau jasa pengerjaan.';
             }
 
-            return back()->with('error', $message);
-        }
+            // 3. Set timestamp & metadata
+            if ($nextStatus === ServiceStatus::Confirmed) {
+                $lockedService->confirmed_at = now();
+            } elseif ($nextStatus === ServiceStatus::InProgress) {
+                $lockedService->started_at = now();
+            } elseif ($nextStatus === ServiceStatus::Completed) {
+                $lockedService->completed_at = now();
+            } elseif ($nextStatus === ServiceStatus::Cancelled) {
+                $this->restoreAttachedSparePartStock($lockedService);
+                $lockedService->cancelled_at = now();
+                $lockedService->cancellation_reason = $validated['cancellation_reason'] ?? null;
+            }
 
-        // 3. Set timestamp & metadata
-        if ($nextStatus === ServiceStatus::Confirmed) {
-            $service->confirmed_at = now();
-        } elseif ($nextStatus === ServiceStatus::InProgress) {
-            $service->started_at = now();
-        } elseif ($nextStatus === ServiceStatus::Completed) {
-            $service->completed_at = now();
-        } elseif ($nextStatus === ServiceStatus::Cancelled) {
-            $service->cancelled_at = now();
-            $service->cancellation_reason = $validated['cancellation_reason'] ?? null;
-        }
+            if (! empty($validated['mechanic_notes'])) {
+                $lockedService->mechanic_notes = $validated['mechanic_notes'];
+            }
 
-        if (! empty($validated['mechanic_notes'])) {
-            $service->mechanic_notes = $validated['mechanic_notes'];
-        }
+            if (! empty($validated['recommendation'])) {
+                $lockedService->recommendation = $validated['recommendation'];
+            }
 
-        if (! empty($validated['recommendation'])) {
-            $service->recommendation = $validated['recommendation'];
-        }
+            if (auth()->user()?->isMekanik() && is_null($lockedService->assigned_mechanic_id)) {
+                $lockedService->assigned_mechanic_id = auth()->id();
+            }
 
-        if (auth()->user()?->isMekanik() && is_null($service->assigned_mechanic_id)) {
-            $service->assigned_mechanic_id = auth()->id();
-        }
+            $lockedService->status_change_notes = $validated['notes'] ?? "Status diubah menjadi {$nextStatus->label()} oleh ".auth()->user()->name;
+            $lockedService->status = $nextStatus;
+            $lockedService->save();
 
-        $service->status_change_notes = $validated['notes'] ?? "Status diubah menjadi {$nextStatus->label()} oleh ".auth()->user()->name;
-        $service->status = $nextStatus;
-        $service->save();
+            return null;
+        });
+
+        if ($transitionError !== null) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $transitionError], 422);
+            }
+
+            return back()->with('error', $transitionError);
+        }
 
         $message = "Status servis berhasil diperbarui menjadi {$nextStatus->label()}.";
 
@@ -155,27 +163,41 @@ class ServiceController extends Controller
     {
         $this->authorize('cancel', $service);
 
-        $currentStatus = $service->status instanceof ServiceStatus ? $service->status : ServiceStatus::from((string) $service->status);
-
-        if (! $currentStatus->canTransitionTo(ServiceStatus::Cancelled)) {
-            $message = "Tiket servis dengan status {$currentStatus->label()} tidak dapat dibatalkan.";
-            if ($request->wantsJson()) {
-                return response()->json(['message' => $message], 422);
-            }
-
-            return back()->with('error', $message);
-        }
-
         $validated = $request->validate([
             'cancellation_reason' => ['nullable', 'string', 'max:500'],
         ]);
 
         $actorName = $request->user()->name ?? 'Pelanggan';
-        $service->cancelled_at = now();
-        $service->cancellation_reason = $validated['cancellation_reason'] ?? 'Dibatalkan oleh '.$actorName;
-        $service->status_change_notes = 'Booking servis dibatalkan oleh '.$actorName;
-        $service->status = ServiceStatus::Cancelled;
-        $service->save();
+
+        $cancelError = DB::transaction(function () use ($service, $validated, $actorName): ?string {
+            /** @var Service $lockedService */
+            $lockedService = Service::whereKey($service->id)->lockForUpdate()->firstOrFail();
+            $currentStatus = $lockedService->status instanceof ServiceStatus
+                ? $lockedService->status
+                : ServiceStatus::from((string) $lockedService->status);
+
+            if (! $currentStatus->canTransitionTo(ServiceStatus::Cancelled)) {
+                return "Tiket servis dengan status {$currentStatus->label()} tidak dapat dibatalkan.";
+            }
+
+            $this->restoreAttachedSparePartStock($lockedService);
+
+            $lockedService->cancelled_at = now();
+            $lockedService->cancellation_reason = $validated['cancellation_reason'] ?? 'Dibatalkan oleh '.$actorName;
+            $lockedService->status_change_notes = 'Booking servis dibatalkan oleh '.$actorName;
+            $lockedService->status = ServiceStatus::Cancelled;
+            $lockedService->save();
+
+            return null;
+        });
+
+        if ($cancelError !== null) {
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $cancelError], 422);
+            }
+
+            return back()->with('error', $cancelError);
+        }
 
         $message = "Booking servis tiket {$service->ticket_number} berhasil dibatalkan.";
 
@@ -188,6 +210,33 @@ class ServiceController extends Controller
         }
 
         return back()->with('success', $message);
+    }
+
+    /**
+     * Kembalikan stok seluruh suku cadang yang terpasang pada Work Order saat servis dibatalkan.
+     */
+    private function restoreAttachedSparePartStock(Service $service): void
+    {
+        $partItems = $service->items()
+            ->where('item_type', ServiceItemType::Part->value)
+            ->whereNotNull('part_number')
+            ->get();
+
+        foreach ($partItems as $item) {
+            /** @var ServiceItem $item */
+            if (empty($item->part_number)) {
+                continue;
+            }
+
+            $sparePart = SparePart::withTrashed()
+                ->where('part_number', $item->part_number)
+                ->lockForUpdate()
+                ->first();
+
+            if ($sparePart) {
+                $sparePart->increment('stock_quantity', (int) $item->quantity);
+            }
+        }
     }
 
     /**
@@ -205,8 +254,8 @@ class ServiceController extends Controller
             'item_type' => ['required', Rule::enum(ServiceItemType::class)],
             'name' => ['required', 'string', 'max:255'],
             'part_number' => ['nullable', 'string', 'max:100'],
-            'quantity' => ['required', 'numeric', 'min:0.01'],
-            'unit_price' => ['required', 'numeric', 'min:0'],
+            'quantity' => ['required', 'numeric', 'min:0.01', 'max:9999'],
+            'unit_price' => ['required', 'numeric', 'min:0', 'max:999999999999'],
         ], [
             'name.required' => 'Nama item atau pekerjaan wajib diisi.',
             'quantity.required' => 'Jumlah kuantitas wajib diisi.',
@@ -307,7 +356,7 @@ class ServiceController extends Controller
         DB::transaction(function () use ($item, $service, $calculator) {
             // Kembalikan stok suku cadang jika yang dihapus adalah onderdil
             if ($item->item_type === ServiceItemType::Part && ! empty($item->part_number)) {
-                $sparePart = SparePart::where('part_number', $item->part_number)->lockForUpdate()->first();
+                $sparePart = SparePart::withTrashed()->where('part_number', $item->part_number)->lockForUpdate()->first();
                 if ($sparePart) {
                     $sparePart->increment('stock_quantity', (int) $item->quantity);
                 }

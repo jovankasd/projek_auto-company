@@ -1,4 +1,4 @@
-<x-dashboard-layout>
+<x-dashboard-layout :title="$car->brand . ' ' . $car->model_name" breadcrumb="Detail Mobil">
     <div class="max-w-5xl mx-auto space-y-8">
         <!-- Breadcrumb & Header -->
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

@@ -1,4 +1,4 @@
-<x-dashboard-layout :title="'Dashboard ' . (auth()->user()->role instanceof \App\Enums\UserRole ? auth()->user()->role->label() : ucfirst((string) (auth()->user()->role ?? 'User')))" breadcrumb="Ringkasan">
+<x-dashboard-layout :title="'Dashboard ' . (auth()->user()->role instanceof \App\Enums\UserRole ? auth()->user()->role->label() : ucfirst((string) (auth()->user()->role ?? 'User')))" breadcrumb="Ringkasan" :with-charts="$role !== 'customer'">
     <div class="space-y-8">
         @if($role === 'customer')
             @include('dashboard.partials.customer')

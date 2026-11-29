@@ -92,9 +92,11 @@
                                     </td>
                                     <td class="py-4 px-6 font-mono font-extrabold text-slate-900 tabular-nums">
                                         @if($promo->discount_type->value === 'percentage')
-                                            {{ (int)$promo->discount_value }}%
+                                            {{ rtrim(rtrim(number_format((float) $promo->discount_value, 2, '.', ''), '0'), '.') }}%
+                                        @elseif($promo->discount_type->value === 'bonus')
+                                            Bonus Paket
                                         @else
-                                            Rp{{ number_format($promo->discount_value, 0, ',', '.') }}
+                                            Rp {{ number_format((float) $promo->discount_value, 0, ',', '.') }}
                                         @endif
                                     </td>
                                     <td class="py-4 px-6 text-xs text-slate-600">
@@ -164,9 +166,11 @@
                                     <span class="font-semibold text-slate-700">Potongan:</span>
                                     <span class="font-mono font-bold text-slate-900">
                                         @if($promo->discount_type->value === 'percentage')
-                                            {{ (int)$promo->discount_value }}%
+                                            {{ rtrim(rtrim(number_format((float) $promo->discount_value, 2, '.', ''), '0'), '.') }}%
+                                        @elseif($promo->discount_type->value === 'bonus')
+                                            Bonus Paket
                                         @else
-                                            Rp{{ number_format($promo->discount_value, 0, ',', '.') }}
+                                            Rp {{ number_format((float) $promo->discount_value, 0, ',', '.') }}
                                         @endif
                                     </span>
                                 </div>

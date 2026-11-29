@@ -19,11 +19,18 @@ class StoreServiceBookingRequest extends FormRequest
         $serviceDate = trim((string) $this->input('service_date', ''));
         $slotHour = $this->input('slot_hour');
 
-        if ($serviceDate !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $serviceDate) && is_numeric($slotHour)) {
+        if ($serviceDate !== '') {
             try {
-                $hour = max(0, min(23, (int) $slotHour));
+                $parsed = Carbon::parse($serviceDate);
+                if (is_numeric($slotHour)) {
+                    $hour = max(0, min(23, (int) $slotHour));
+                    $parsed->setTime($hour, 0, 0);
+                } else {
+                    $parsed->setTime($parsed->hour, 0, 0);
+                }
+
                 $this->merge([
-                    'service_date' => Carbon::parse($serviceDate)->setTime($hour, 0, 0)->format('Y-m-d H:i:s'),
+                    'service_date' => $parsed->format('Y-m-d H:i:s'),
                 ]);
             } catch (\Throwable) {
                 // Biarkan aturan validasi 'date' menangani format yang tidak valid.
@@ -51,9 +58,9 @@ class StoreServiceBookingRequest extends FormRequest
             'vehicle_plate_number' => ['required', 'string', 'regex:/^[A-Za-z]{1,2}\s?[0-9]{1,4}\s?[A-Za-z]{1,3}$/'],
             'vehicle_model' => ['required', 'string', 'max:100'],
             'vehicle_year' => ['required', 'integer', 'min:1990', "max:{$maxYear}"],
-            'odometer_km' => ['required', 'integer', 'min:0'],
+            'odometer_km' => ['required', 'integer', 'min:0', 'max:2000000'],
             'service_type' => ['required', 'string', 'in:regular,major,inspection,warranty'],
-            'service_date' => ['required', 'date', 'after:now'],
+            'service_date' => ['required', 'date', 'after:now', 'before:+90 days'],
             'slot_hour' => ['nullable', 'integer', "between:{$openHour},{$closeHour}"],
             'complaint_notes' => ['required', 'string', 'min:10', 'max:2000'],
         ];
@@ -78,6 +85,7 @@ class StoreServiceBookingRequest extends FormRequest
             'service_type.in' => 'Pilihan jenis servis tidak valid.',
             'service_date.required' => 'Tanggal dan jam servis wajib diisi.',
             'service_date.after' => 'Tanggal servis tidak boleh sebelum hari ini atau waktu lampau.',
+            'service_date.before' => 'Tanggal booking servis maksimal 90 hari ke depan.',
             'slot_hour.between' => "Slot jam servis harus dalam jam operasional ({$openHour}:00 - {$closeHour}:00 WIB).",
             'complaint_notes.required' => 'Catatan keluhan kendaraan wajib diisi.',
             'complaint_notes.min' => 'Catatan keluhan minimal 10 karakter.',

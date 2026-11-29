@@ -124,26 +124,29 @@ class User extends Authenticatable
     public static function resolveGuestCustomer(?string $name = null, ?string $phone = null, ?string $email = null): self
     {
         $cleanName = trim((string) $name) !== '' ? trim((string) $name) : 'Pelanggan Showroom';
-        $cleanPhone = trim((string) $phone) !== '' ? trim((string) $phone) : '081200000000';
+        $cleanPhone = trim((string) $phone) !== '' ? trim((string) $phone) : null;
         $cleanEmail = trim((string) $email) !== '' ? strtolower(trim((string) $email)) : null;
 
-        if ($cleanEmail) {
+        if ($cleanEmail !== null) {
             $existingByEmail = self::withTrashed()->where('email', $cleanEmail)->first();
             if ($existingByEmail) {
-                if ($existingByEmail->isCustomer()) {
-                    if ($existingByEmail->trashed()) {
-                        $existingByEmail->restore();
-                    }
-
+                // Hanya pakai ulang entitas tamu nonaktif yang belum dihapus bila nomor telepon cocok.
+                // Jangan pernah mengaitkan akun pelanggan aktif, akun staf, atau memulihkan akun yang sudah dihapus.
+                if (
+                    $existingByEmail->isCustomer()
+                    && ! $existingByEmail->is_active
+                    && ! $existingByEmail->trashed()
+                    && $cleanPhone !== null
+                    && $existingByEmail->phone_number === $cleanPhone
+                ) {
                     return $existingByEmail;
                 }
 
-                // Jangan pernah mengaitkan atau memulihkan akun staf internal saat guest booking
                 $cleanEmail = null;
             }
         }
 
-        $digits = preg_replace('/\D+/', '', $cleanPhone) ?: '0000';
+        $digits = $cleanPhone !== null ? (preg_replace('/\D+/', '', $cleanPhone) ?: 'guest') : 'guest';
         $generatedEmail = $cleanEmail ?: 'pelanggan.'.$digits.'.'.strtolower(Str::random(6)).'@guest.autocompany.id';
 
         return self::create([

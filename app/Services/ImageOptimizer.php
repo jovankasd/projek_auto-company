@@ -29,8 +29,8 @@ class ImageOptimizer
         }
 
         if (! $converted) {
-            // Fallback aman jika GD/WebP belum aktif atau gagal mengonversi
-            $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'png');
+            // Fallback aman jika GD/WebP belum aktif atau gagal mengonversi (prioritaskan finfo extension)
+            $extension = strtolower($file->extension() ?: $file->getClientOriginalExtension() ?: 'png');
             if (! in_array($extension, ['png', 'jpg', 'jpeg', 'webp'], true)) {
                 $extension = 'png';
             }
@@ -63,6 +63,11 @@ class ImageOptimizer
      */
     protected function processWithGd(string $sourcePath, string $targetPath, int $maxDimension = 2000, int $quality = 85): bool
     {
+        $info = @getimagesize($sourcePath);
+        if ($info === false || $info[0] > 8000 || $info[1] > 8000) {
+            return false;
+        }
+
         $content = file_get_contents($sourcePath);
         if ($content === false) {
             return false;
@@ -73,34 +78,42 @@ class ImageOptimizer
             return false;
         }
 
-        // Pertahankan transparansi PNG / WebP
-        imagealphablending($image, true);
-        imagesavealpha($image, true);
-
-        $width = imagesx($image);
-        $height = imagesy($image);
-
-        if ($width > $maxDimension || $height > $maxDimension) {
-            if ($width >= $height) {
-                $newWidth = $maxDimension;
-                $newHeight = (int) round(($height / $width) * $maxDimension);
-            } else {
-                $newHeight = $maxDimension;
-                $newWidth = (int) round(($width / $height) * $maxDimension);
+        try {
+            // Konversi palette/indexed PNG ke truecolor agar imagewebp() tidak memicu ErrorException
+            if (! imageistruecolor($image)) {
+                imagepalettetotruecolor($image);
             }
 
-            $resized = imagescale($image, $newWidth, $newHeight);
-            if ($resized !== false) {
-                imagedestroy($image);
-                $image = $resized;
-                imagealphablending($image, false);
-                imagesavealpha($image, true);
+            // Pertahankan transparansi PNG / WebP
+            imagealphablending($image, true);
+            imagesavealpha($image, true);
+
+            $width = imagesx($image);
+            $height = imagesy($image);
+
+            if ($width > $maxDimension || $height > $maxDimension) {
+                if ($width >= $height) {
+                    $newWidth = $maxDimension;
+                    $newHeight = (int) round(($height / $width) * $maxDimension);
+                } else {
+                    $newHeight = $maxDimension;
+                    $newWidth = (int) round(($width / $height) * $maxDimension);
+                }
+
+                $resized = imagescale($image, $newWidth, $newHeight);
+                if ($resized !== false) {
+                    imagedestroy($image);
+                    $image = $resized;
+                    imagealphablending($image, false);
+                    imagesavealpha($image, true);
+                }
             }
+
+            return @imagewebp($image, $targetPath, $quality);
+        } catch (\Throwable) {
+            return false;
+        } finally {
+            imagedestroy($image);
         }
-
-        $success = imagewebp($image, $targetPath, $quality);
-        imagedestroy($image);
-
-        return $success;
     }
 }

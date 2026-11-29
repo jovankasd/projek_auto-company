@@ -5,8 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>E-Ticket {{ $ticketNumber }} — {{ $dealer['name'] }}</title>
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700,800&display=swap" rel="stylesheet" />
+    <x-font-head />
     @vite(['resources/css/app.css'])
     <style>
         @media print {
@@ -52,7 +51,8 @@
             default => 'bg-amber-100 text-amber-800 border-amber-200',
         };
         $customerName = $isService ? ($service->customer->name ?? 'Pelanggan Showroom') : ($testDrive->customer->name ?? 'Pelanggan Showroom');
-        $customerPhone = $isService ? ($service->customer->phone_number ?? '-') : ($testDrive->customer->phone_number ?? '-');
+        $customerPhone = $displayCustomerPhone ?? ($isService ? ($service->customer->phone_number ?? '-') : ($testDrive->customer->phone_number ?? '-'));
+        $driverLicenseDisplay = $displayDriverLicenseId ?? ($testDrive?->driver_license_id ?: '-');
         $scheduleText = $isService
             ? $service->service_date->translatedFormat('l, d F Y').' • '.sprintf('%02d:00 WIB', (int) $service->slot_hour)
             : $testDrive->preferred_date->translatedFormat('l, d F Y • H:i').' WIB';
@@ -133,6 +133,9 @@
                     <div>
                         <p class="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-300">Bukti Reservasi Resmi</p>
                         <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">{{ $dealer['name'] }}</h1>
+                        @if(!empty($dealer['tagline']))
+                            <p class="text-[11px] text-blue-200/90 font-medium">{{ $dealer['tagline'] }}</p>
+                        @endif
                         <p class="text-xs text-slate-300 mt-0.5">{{ $dealer['address'] }}</p>
                     </div>
                 </div>
@@ -149,7 +152,7 @@
             <div class="px-6 sm:px-8 py-6 bg-slate-50 border-b border-dashed border-slate-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
                 <div class="flex-1">
                     <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-500">Nomor Tiket Reservasi</p>
-                    <p class="text-3xl sm:text-4xl font-mono font-black tracking-wider text-blue-700 mt-1 break-all">
+                    <p class="text-2xl sm:text-4xl font-mono font-black tracking-wide sm:tracking-wider text-blue-700 mt-1 break-all">
                         {{ $ticketNumber }}
                     </p>
                     <div class="mt-3 flex flex-wrap items-center gap-2.5">
@@ -188,13 +191,13 @@
             <div class="px-6 sm:px-8 py-6 space-y-6">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Data Pelanggan</p>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Data Pelanggan</p>
                         <p class="text-sm font-extrabold text-slate-900 mt-1">{{ $customerName }}</p>
                         <p class="text-xs text-slate-600 mt-0.5">HP / WhatsApp: <span class="font-semibold text-slate-800">{{ $customerPhone }}</span></p>
                     </div>
 
                     <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Jadwal Kehadiran</p>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Jadwal Kehadiran</p>
                         <p class="text-sm font-extrabold text-slate-900 mt-1">{{ $scheduleText }}</p>
                         <p class="text-xs text-slate-600 mt-0.5">
                             @if($isService)
@@ -207,7 +210,7 @@
 
                     @if($isService)
                         <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Identitas Kendaraan</p>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Identitas Kendaraan</p>
                             <p class="text-sm font-extrabold text-slate-900 mt-1">{{ $unitTitle }}</p>
                             <p class="text-xs text-slate-600 mt-0.5">
                                 Plat Nomor: <span class="font-mono font-bold text-slate-900 bg-white px-2 py-0.5 rounded border border-slate-200">{{ $service->vehicle_plate_number }}</span>
@@ -218,19 +221,19 @@
                         </div>
 
                         <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Layanan & Penanggung Jawab</p>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Layanan & Penanggung Jawab</p>
                             <p class="text-sm font-extrabold text-slate-900 mt-1">{{ $service->service_type_label }}</p>
                             <p class="text-xs text-slate-600 mt-0.5">Teknisi Bengkel: <span class="font-semibold text-slate-800">{{ $service->mechanic->name ?? 'Menunggu Penugasan Teknisi' }}</span></p>
                         </div>
                     @else
                         <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Unit Test Drive</p>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Unit Test Drive</p>
                             <p class="text-sm font-extrabold text-slate-900 mt-1">{{ $unitTitle }}</p>
-                            <p class="text-xs text-slate-600 mt-0.5">Nomor SIM Terdaftar: <span class="font-mono font-semibold text-slate-800">{{ $testDrive->driver_license_id ?: '-' }}</span></p>
+                            <p class="text-xs text-slate-600 mt-0.5">Nomor SIM Terdaftar: <span class="font-mono font-semibold text-slate-800">{{ $driverLicenseDisplay }}</span></p>
                         </div>
 
                         <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Sales Executive Pendamping</p>
+                            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Sales Executive Pendamping</p>
                             <p class="text-sm font-extrabold text-slate-900 mt-1">{{ $testDrive->sales->name ?? 'Menunggu Konfirmasi Sales Executive' }}</p>
                             @if($testDrive->sales?->phone_number)
                                 <p class="text-xs text-slate-600 mt-0.5">Kontak Sales: <span class="font-semibold text-slate-800">{{ $testDrive->sales->phone_number }}</span></p>
@@ -242,20 +245,20 @@
                 {{-- Keluhan / Catatan --}}
                 @if($isService)
                     <div class="rounded-2xl border border-slate-200 p-4">
-                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Keluhan / Permintaan Pelanggan</p>
+                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Keluhan / Permintaan Pelanggan</p>
                         <p class="text-sm text-slate-700 mt-1 leading-relaxed">{{ $service->complaint_notes ?: '-' }}</p>
 
                         @if($service->mechanic_notes || $service->recommendation)
                             <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 @if($service->mechanic_notes)
                                     <div>
-                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Catatan Teknisi Bengkel</p>
+                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Catatan Teknisi Bengkel</p>
                                         <p class="text-xs text-slate-700 mt-1">{{ $service->mechanic_notes }}</p>
                                     </div>
                                 @endif
                                 @if($service->recommendation)
                                     <div>
-                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Rekomendasi Berikutnya</p>
+                                        <p class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Rekomendasi Berikutnya</p>
                                         <p class="text-xs text-slate-700 mt-1">{{ $service->recommendation }}</p>
                                     </div>
                                 @endif
@@ -269,8 +272,9 @@
                                 <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">Rincian Jasa & Suku Cadang</p>
                                 <span class="text-xs font-bold text-slate-500">{{ $service->items->count() }} item</span>
                             </div>
+                            <div class="overflow-x-auto">
                             <table class="w-full text-left text-xs">
-                                <thead class="bg-white border-b border-slate-100 text-slate-400 uppercase text-[10px]">
+                                <thead class="bg-white border-b border-slate-100 text-slate-600 uppercase text-[10px]">
                                     <tr>
                                         <th class="px-4 py-2.5">Item</th>
                                         <th class="px-4 py-2.5 text-center">Qty</th>
@@ -293,6 +297,7 @@
                                     </tr>
                                 </tfoot>
                             </table>
+                            </div>
                         </div>
                     @endif
                 @else
@@ -300,7 +305,7 @@
                         <div class="rounded-2xl border border-slate-200 p-4 space-y-2">
                             @if($testDrive->sales_notes)
                                 <div>
-                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Catatan & Promo</p>
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-600">Catatan & Promo</p>
                                     <p class="text-sm text-slate-700 mt-1 whitespace-pre-line">{{ $testDrive->sales_notes }}</p>
                                 </div>
                             @endif
@@ -366,13 +371,28 @@
             if (copyBtn) {
                 copyBtn.addEventListener('click', function () {
                     const code = copyBtn.getAttribute('data-ticket') || '';
-                    if (navigator.clipboard && code) {
-                        navigator.clipboard.writeText(code).then(function () {
-                            if (copyLabel) {
-                                copyLabel.textContent = 'Tersalin!';
-                                setTimeout(function () { copyLabel.textContent = 'Salin Kode'; }, 1800);
+                    if (!code) return;
+                    const markCopied = function () {
+                        if (copyLabel) {
+                            copyLabel.textContent = 'Tersalin!';
+                            setTimeout(function () { copyLabel.textContent = 'Salin Kode'; }, 1800);
+                        }
+                    };
+                    if (navigator.clipboard && window.isSecureContext) {
+                        navigator.clipboard.writeText(code).then(markCopied).catch(function () {});
+                    } else {
+                        const ta = document.createElement('textarea');
+                        ta.value = code;
+                        ta.style.position = 'fixed';
+                        ta.style.opacity = '0';
+                        document.body.appendChild(ta);
+                        ta.select();
+                        try {
+                            if (document.execCommand('copy')) {
+                                markCopied();
                             }
-                        });
+                        } catch (e) {}
+                        document.body.removeChild(ta);
                     }
                 });
             }

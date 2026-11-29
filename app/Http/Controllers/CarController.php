@@ -84,10 +84,10 @@ class CarController extends Controller
             'color_name' => ['required', 'string', 'max:50'],
             'color_hex' => ['required', 'string', 'regex:/^#[a-fA-F0-9]{6}$/'],
             'price' => ['required', 'numeric', 'min:0'],
-            'stock_quantity' => ['required', 'integer', 'min:0'],
+            'stock_quantity' => ['required', 'integer', 'min:0', 'max:65535'],
             'is_available' => ['nullable', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'description' => ['nullable', 'string'],
             'engine_specs' => ['nullable', 'array'],
             'engine_specs.power' => ['nullable', 'string', 'max:50'],
@@ -98,11 +98,11 @@ class CarController extends Controller
             'dimensions' => ['nullable', 'array'],
             'features' => ['nullable', 'array'],
             'features.*' => ['nullable', 'string', 'max:100'],
-            'hero_image' => ['nullable', 'file', 'mimes:png,webp,jpg,jpeg', 'max:5120'],
+            'hero_image' => ['nullable', 'image', 'mimes:png,webp,jpg,jpeg', 'mimetypes:image/png,image/webp,image/jpeg', 'dimensions:max_width=4096,max_height=4096', 'max:5120'],
             'gallery_images' => ['nullable', 'array', 'max:10'],
-            'gallery_images.*' => ['nullable', 'file', 'mimes:png,webp,jpg,jpeg', 'max:5120'],
+            'gallery_images.*' => ['nullable', 'image', 'mimes:png,webp,jpg,jpeg', 'mimetypes:image/png,image/webp,image/jpeg', 'dimensions:max_width=4096,max_height=4096', 'max:5120'],
             'meta_title' => ['nullable', 'string', 'max:255'],
-            'meta_description' => ['nullable', 'string', 'max:500'],
+            'meta_description' => ['nullable', 'string', 'max:255'],
         ], [
             'hero_image.max' => 'Ukuran foto utama maksimal 5MB.',
             'hero_image.mimes' => 'Format foto utama harus PNG, WebP, atau JPG/JPEG.',
@@ -189,10 +189,10 @@ class CarController extends Controller
             'color_name' => ['required', 'string', 'max:50'],
             'color_hex' => ['required', 'string', 'regex:/^#[a-fA-F0-9]{6}$/'],
             'price' => ['required', 'numeric', 'min:0'],
-            'stock_quantity' => ['required', 'integer', 'min:0'],
+            'stock_quantity' => ['required', 'integer', 'min:0', 'max:65535'],
             'is_available' => ['nullable', 'boolean'],
             'is_featured' => ['nullable', 'boolean'],
-            'sort_order' => ['nullable', 'integer', 'min:0'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'description' => ['nullable', 'string'],
             'engine_specs' => ['nullable', 'array'],
             'engine_specs.power' => ['nullable', 'string', 'max:50'],
@@ -203,13 +203,13 @@ class CarController extends Controller
             'dimensions' => ['nullable', 'array'],
             'features' => ['nullable', 'array'],
             'features.*' => ['nullable', 'string', 'max:100'],
-            'hero_image' => ['nullable', 'file', 'mimes:png,webp,jpg,jpeg', 'max:5120'],
+            'hero_image' => ['nullable', 'image', 'mimes:png,webp,jpg,jpeg', 'mimetypes:image/png,image/webp,image/jpeg', 'dimensions:max_width=4096,max_height=4096', 'max:5120'],
             'gallery_images' => ['nullable', 'array', 'max:10'],
-            'gallery_images.*' => ['nullable', 'file', 'mimes:png,webp,jpg,jpeg', 'max:5120'],
+            'gallery_images.*' => ['nullable', 'image', 'mimes:png,webp,jpg,jpeg', 'mimetypes:image/png,image/webp,image/jpeg', 'dimensions:max_width=4096,max_height=4096', 'max:5120'],
             'remove_gallery_images' => ['nullable', 'array'],
             'remove_gallery_images.*' => ['string'],
             'meta_title' => ['nullable', 'string', 'max:255'],
-            'meta_description' => ['nullable', 'string', 'max:500'],
+            'meta_description' => ['nullable', 'string', 'max:255'],
         ], [
             'hero_image.max' => 'Ukuran foto utama maksimal 5MB.',
             'hero_image.mimes' => 'Format foto utama harus PNG, WebP, atau JPG/JPEG.',
@@ -222,11 +222,18 @@ class CarController extends Controller
         }
 
         if ($request->hasFile('hero_image')) {
+            $oldHero = $car->hero_image_transparent;
             $car->hero_image_transparent = $imageOptimizer->optimizeAndStore(
                 $request->file('hero_image'),
                 'cars',
                 $car->slug.'-hero-'.time()
             );
+            if (is_string($oldHero) && str_starts_with($oldHero, 'storage/')) {
+                $oldRelative = substr($oldHero, 8);
+                if (Storage::disk('public')->exists($oldRelative)) {
+                    Storage::disk('public')->delete($oldRelative);
+                }
+            }
         }
 
         $currentGallery = is_array($car->gallery_images) ? $car->gallery_images : [];

@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Enums\SparePartCategory;
 use App\Models\SparePart;
+use App\Services\ImageOptimizer;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -60,7 +62,7 @@ class SparePartController extends Controller
         return view('dashboard.spare-parts.create', compact('categories'));
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ImageOptimizer $imageOptimizer): RedirectResponse
     {
         $this->authorize('create', SparePart::class);
 
@@ -72,7 +74,7 @@ class SparePartController extends Controller
             'car_brand_compatibility' => ['nullable', 'array'],
             'car_model_compatibility' => ['nullable', 'array'],
             'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
+            'image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'mimetypes:image/png,image/jpeg,image/webp', 'dimensions:max_width=4096,max_height=4096', 'max:5120'],
             'price' => ['required', 'numeric', 'min:0'],
             'stock_quantity' => ['required', 'integer', 'min:0'],
             'min_stock_alert' => ['required', 'integer', 'min:0'],
@@ -87,17 +89,21 @@ class SparePartController extends Controller
 
         $slug = Str::slug($validated['name'].'-'.$validated['part_number']);
 
-        // Ensure unique slug
+        // Ensure unique slug termasuk terhadap record soft-deleted
         $originalSlug = $slug;
         $counter = 1;
-        while (SparePart::where('slug', $slug)->exists()) {
+        while (SparePart::withTrashed()->where('slug', $slug)->exists()) {
             $slug = $originalSlug.'-'.$counter;
             $counter++;
         }
 
         $imagePath = null;
         if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->storeAs('spare-parts', $slug.'.'.$request->file('image')->extension(), 'public');
+            $imagePath = $imageOptimizer->optimizeAndStore(
+                $request->file('image'),
+                'spare-parts',
+                $slug
+            );
         }
 
         $sparePart = SparePart::create([
@@ -141,7 +147,7 @@ class SparePartController extends Controller
         return view('dashboard.spare-parts.edit', compact('sparePart', 'categories'));
     }
 
-    public function update(Request $request, SparePart $sparePart): RedirectResponse
+    public function update(Request $request, SparePart $sparePart, ImageOptimizer $imageOptimizer): RedirectResponse
     {
         $this->authorize('update', $sparePart);
 
@@ -153,7 +159,7 @@ class SparePartController extends Controller
             'car_brand_compatibility' => ['nullable', 'array'],
             'car_model_compatibility' => ['nullable', 'array'],
             'description' => ['nullable', 'string'],
-            'image' => ['nullable', 'file', 'mimes:png,jpg,jpeg,webp', 'max:5120'],
+            'image' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'mimetypes:image/png,image/jpeg,image/webp', 'dimensions:max_width=4096,max_height=4096', 'max:5120'],
             'price' => ['required', 'numeric', 'min:0'],
             'stock_quantity' => ['required', 'integer', 'min:0'],
             'min_stock_alert' => ['required', 'integer', 'min:0'],
@@ -171,7 +177,7 @@ class SparePartController extends Controller
             $slug = Str::slug($validated['name'].'-'.$validated['part_number']);
             $originalSlug = $slug;
             $counter = 1;
-            while (SparePart::where('slug', $slug)->where('id', '!=', $sparePart->id)->exists()) {
+            while (SparePart::withTrashed()->where('slug', $slug)->where('id', '!=', $sparePart->id)->exists()) {
                 $slug = $originalSlug.'-'.$counter;
                 $counter++;
             }
@@ -179,7 +185,18 @@ class SparePartController extends Controller
 
         $imagePath = $sparePart->image_path;
         if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->storeAs('spare-parts', $slug.'-'.time().'.'.$request->file('image')->extension(), 'public');
+            $oldImage = $sparePart->image_path;
+            $imagePath = $imageOptimizer->optimizeAndStore(
+                $request->file('image'),
+                'spare-parts',
+                $slug.'-'.time()
+            );
+            if (is_string($oldImage) && $oldImage !== '') {
+                $oldRelative = str_starts_with($oldImage, 'storage/') ? substr($oldImage, 8) : ltrim($oldImage, '/');
+                if (str_starts_with($oldRelative, 'spare-parts/') && Storage::disk('public')->exists($oldRelative)) {
+                    Storage::disk('public')->delete($oldRelative);
+                }
+            }
         }
 
         $sparePart->update([
