@@ -52,12 +52,16 @@ DB_DATABASE=xyz_motors_prod
 DB_USERNAME=xyz_user
 DB_PASSWORD=SuperSecretDatabasePassword123!
 
-QUEUE_CONNECTION=database
+APP_MAINTENANCE_DRIVER=file
+TRUSTED_PROXIES=
+
 SESSION_DRIVER=database
+QUEUE_CONNECTION=database
 
 # WhatsApp Gateway (log, fonnte, atau twilio)
-WHATSAPP_DRIVER=fonnte
-FONNTE_TOKEN=your_fonnte_production_token
+WHATSAPP_ENABLED=false
+WHATSAPP_DRIVER=log
+# FONNTE_TOKEN=your_fonnte_production_token
 ```
 
 ### C. Install Dependensi & Generate Key

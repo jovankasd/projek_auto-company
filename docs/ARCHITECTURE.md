@@ -63,7 +63,7 @@ Pada versi final platform, pelanggan akhir adalah **pengunjung publik (tamu) tan
 | **Pengajuan Test Drive (`POST /test-drive`)** | Kirim Tanpa Login (`TD-...`) | Review, Setujui, Tolak, Selesai, Batal | - | Akses Penuh | Metrik Ringkas |
 | **Booking Servis (`POST /service-booking`)** | Kirim Tanpa Login (`SRV-...`) | - | Lihat Antrean | Akses Penuh & Assign Mekanik | Metrik Ringkas |
 | **Lacak Tiket Publik (`GET /track-ticket`)** | Cek Tiket `SRV-` / `TD-` | - | - | - | - |
-| **Work Order & Stok Suku Cadang (`/dashboard/services/{id}`)** | - | - | Update Status & Item (Unit Ditugaskan) | Akses Penuh | Lihat Detail |
+| **Work Order & Stok Suku Cadang (`/dashboard/services/{id}`)** | - | - | Update Status & Item (Unit Ditugaskan / Belum Ditugaskan) | Akses Penuh | Lihat Detail |
 | **Katalog Mobil & Promo (`/dashboard/cars`, `/promos`)** | Lihat di Showroom | CRUD Penuh | - *(403 Forbidden)* | CRUD Penuh | Lihat Ringkasan |
 | **Gudang Suku Cadang (`/dashboard/spare-parts`)** | Lihat Katalog Publik | CRUD | CRUD & Potong Stok Work Order | CRUD Penuh | Lihat Ringkasan |
 | **Foto SIM A Privat (`/dashboard/test-drives/{id}/license`)** | - | Lead Sendiri / Belum Bertuan | - *(403 Forbidden)* | Akses Penuh | - *(403 Forbidden)* |
@@ -147,9 +147,11 @@ Pada versi final platform, pelanggan akhir adalah **pengunjung publik (tamu) tan
 
 ---
 
-## 6. Keamanan HTTP, Privasi Berkas & SEO
+## 6. Keamanan HTTP, Privasi Berkas, Konkurensi & SEO
 
-- **`SecurityHeaders`**: Menetapkan header `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-XSS-Protection: 1; mode=block`, `Permissions-Policy`, `Content-Security-Policy`, dan HSTS (`Strict-Transport-Security`) pada koneksi aman / produksi.
-- **`EnsureUserIsActive`**: Memeriksa status `is_active` akun secara langsung ke database pada setiap request dan memutus sesi seketika saat akun dinonaktifkan (`User::revokeAccess()`).
-- **Penyimpanan Privat Foto SIM**: Berkas foto SIM A pendaftar Test Drive disimpan ke disk `local` (`storage/app/private/licenses/`) yang tidak dapat diakses via URL publik langsung, dan hanya dapat dilihat oleh `SuperAdmin` atau `Sales` berwenang lewat endpoint terotorisasi `GET /dashboard/test-drives/{testDrive}/license`.
-- **SEO & Privasi Mesin Pencari**: Seluruh halaman staf dan autentikasi (`layouts/dashboard`, `layouts/guest`, `layouts/app`) menyertakan `<meta name="robots" content="noindex, nofollow">`, didukung aturan blokir di `public/robots.txt`, serta hanya URL showroom publik yang dimuat ke `GET /sitemap.xml`.
+- **`SecurityHeaders` & Proxy Terpercaya**: Menetapkan header `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Content-Security-Policy` (`object-src 'none'`, `base-uri 'self'`, `form-action 'self'`), serta HSTS produksi. Konfigurasi `trustProxies` dikendalikan melalui variabel `.env` `TRUSTED_PROXIES` pada `bootstrap/app.php`.
+- **`EnsureUserIsActive` & Isolasi RBAC**: Memeriksa status `is_active` akun secara langsung ke database pada setiap request dan memutus sesi seketika saat akun dinonaktifkan atau berubah peran (`User::revokeAccess()`). `ServicePolicy::view` membatasi mekanik agar hanya dapat mengakses Work Order yang ditugaskan kepadanya atau belum bertuan.
+- **Konkurensi Slot & Integritas Stok**: Validasi slot servis (`ServiceBookingController`) dan klaim kuota promo (`TestDriveController`) dilindungi oleh `Cache::lock` dan `DB::transaction` dengan `lockForUpdate()`, didukung penghapusan constraint unik kaku `uq_services_slot` agar slot batal bisa dipesan ulang. Pembatalan Work Order memulihkan stok suku cadang terpasang secara atomik (`restoreAttachedSparePartStock()`).
+- **Penyimpanan Privat Foto SIM & Media Terhardening**: Berkas foto SIM A pendaftar Test Drive disimpan ke disk `local` (`storage/app/private/licenses/`) dan hanya dapat diakses `SuperAdmin`/`Sales` berwenang lewat `GET /dashboard/test-drives/{testDrive}/license` (`Cache-Control: no-store`, `nosniff`). Aset media publik lewat `/media/{path}` memvalidasi batas direktori (`DIRECTORY_SEPARATOR`), allowlist ekstensi, header `nosniff`/`ETag`, serta CSP `sandbox` untuk SVG.
+- **Privasi E-Ticket, Audit & SEO**: Halaman bukti/PDF E-Ticket (`/tiket/{ticket}/bukti`, `/tiket/{ticket}/pdf`) menyamarkan nomor telepon & ID SIM bagi tamu tanpa login disertai `Cache-Control: private, no-store` dan `X-Robots-Tag: noindex, nofollow`. `AuditObserver` menyamarkan kolom SIM sensitif, sementara seluruh halaman staf/auth (`layouts/dashboard`, `layouts/guest`, `layouts/app`) menyertakan `<meta name="robots" content="noindex, nofollow">` dan `GET /sitemap.xml` hanya memuat URL showroom publik.
+- **Optimasi Bundle & Memoization**: `Setting::get()` memakai static request-level memoization, dan `App\View\Components\DashboardLayout` hanya memuat modul `dashboard-charts.js` (Apache ECharts) ketika `$withCharts` aktif.
