@@ -4,6 +4,27 @@ Seluruh perubahan penting pada proyek **Dealer Pro (AUTO COMPANY)** didokumentas
 
 ---
 
+## [1.2.0] - 2026-11-29 — Audit Menyeluruh Kesiapan Demo Client, Hardening Keamanan, E-Ticket PDF/QR, ECharts & QA Suite
+
+### Ditambahkan
+- **E-Ticket & Unduh PDF dengan QR SVG & Logo Dealer Pro**: Halaman bukti tiket (`/tiket/{ticket}/bukti`), unduhan PDF (`/tiket/{ticket}/pdf` via `barryvdh/laravel-dompdf`), generator QR murni PHP (`App\Services\QrSvgGenerator`), pemulihan riwayat tiket via `localStorage` dan pencarian nomor HP + plat (`/find-tickets`), serta tampilan catatan penolakan/pembatalan dan rekomendasi mekanik.
+- **Analitik Dashboard Apache ECharts**: Integrasi `echarts` dan `resources/js/dashboard-charts.js` dengan payload analitik terkurasi di `DashboardController` untuk seluruh peran staf (`Owner`, `SuperAdmin`, `Sales`, `Mekanik`), hanya dimuat pada halaman yang membutuhkan (`$withCharts` di `App\View\Components\DashboardLayout`).
+- **Suite QA Terautomasi Lengkap**:
+  - `tests/Feature/ClientDemoAuditRegressionTest.php` (regresi audit fungsional, konkurensi slot, privasi E-Ticket, IDOR mekanik, keamanan upload/media, redirect, dan hardening).
+  - `tests/Feature/QaGreyBoxTest.php` & `tests/Unit/QaWhiteBoxTest.php`.
+  - E2E Blackbox suite dengan Cypress (`cypress.config.mjs`, `cypress/e2e/qa_blackbox.cy.js`, `scripts/run-cypress-qa.mjs`, skrip `npm run qa:cypress` dengan SQLite terisolasi) dan artefak laporan QA di `docs/qa/` serta dokumentasi penawaran/panduan di `docs/`.
+- **Migrasi Indeks & Slot Servis (`2026_11_29_000001_fix_service_slot_constraint_and_add_indexes.php`)**: Menghapus constraint unik kaku `uq_services_slot` agar slot servis yang sudah dibatalkan dapat dipesan ulang, serta menambahkan indeks komposit pada `services`, `service_items`, `test_drives`, `spare_parts`, `audit_logs`, dan `users`.
+- **Lokalisasi Bahasa Indonesia & Halaman Error Kustom**: Menambahkan `lang/id/{pagination,passwords,validation}.php` serta halaman error `resources/views/errors/{403,404,500}.blade.php` yang selaras dengan identitas **Dealer Pro (AUTO COMPANY)**.
+
+### Diperbaiki & Diperkeras (*Hardened*)
+- **Keamanan & Privasi E-Ticket Publik**: Data sensitif tamu yang belum login (nomor telepon & nomor SIM pada `TD-...`) kini dimasking pada tampilan HTML & PDF, serta dikirim bersama header `Cache-Control: private, no-store` dan `X-Robots-Tag: noindex, nofollow`; fallback pencarian tiket `'081200000000'` dan wildcard `LIKE '%...'` di `/find-tickets` dihapus.
+- **Isolasi RBAC, Autentikasi & Audit**: Memperketat `ServicePolicy::view` agar mekanik hanya melihat unit miliknya atau yang belum ditugaskan, memperbaiki `ProfileController::destroy` (`is_active = false` + `revokeAccess()`), mencabut akses saat perubahan peran di `UserController`, meregenerasi sesi di `RegisteredUserController` & `PasswordController`, membatasi laju `confirm-password` & `password.update` (`throttle:6,1`), memblokir open-redirect backslash di `NotificationController`, serta menyamarkan `driver_license_id` / `driver_license_image` dan memotong `user_agent` di `AuditObserver`.
+- **Konkurensi Slot, State Machine & Integritas Stok**: Membungkus validasi ketersediaan slot + plat nomor + pembuatan tiket di `ServiceBookingController` dan klaim promo di `TestDriveController` dengan `Cache::lock` + `DB::transaction`/`lockForUpdate()`; otomatis mengembalikan stok suku cadang terpasang saat Work Order dibatalkan (`restoreAttachedSparePartStock()`); membatasi `discount_value <= 100` pada promo persentase; mengecualikan mobil soft-deleted pada booking dan promo.
+- **Keamanan Upload, `/media/{path}`, Proxy & Header**: Mengganti `trustProxies('*')` menjadi berbasis variabel lingkungan `TRUSTED_PROXIES`, menambahkan guard dimensi piksel `<= 8000px` di `ImageOptimizer`, memperketat `/media/{path}` (`DIRECTORY_SEPARATOR` boundary, allowlist ekstensi, `nosniff`, CSP `sandbox` untuk SVG, `ETag`, tanpa middleware sesi/CSRF), memperketat `.htaccess` (akar, `public/`, dan `storage/app/public/`), serta meng-escape JSON-LD dan tooltip ECharts (`JSON_HEX_*` & `escapeHtml`).
+- **Performa, UI/UX & Branding**: Memperbaiki lingkup Alpine `itemModalOpen` pada detail Work Order (`services/show`), mencegah pengiriman email ke domain sintetis `@guest.*`, memoization statis pada `Setting::get()`, menghilangkan query N+1 pada penugasan sales round-robin dan `ReportController::index()`, memindai `./app/Enums/**/*.php` di `tailwind.config.js`, membersihkan transparansi `public/images/logo.jpg`, memperbaiki responsivitas kartu E-Ticket mobile, dan menambahkan state pencarian kosong di halaman suku cadang.
+
+---
+
 ## [1.1.0] - 2026-11-15 — Rilis Final: Alur Tamu Tanpa Login, Portal 4 Peran Staf, SEO & Hardening Keamanan
 
 ### Diubah (Model Akses & Antarmuka Publik)

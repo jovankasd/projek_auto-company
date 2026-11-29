@@ -138,6 +138,9 @@ php artisan test --compact
 
 # 3. Analisis statis PHPStan (Larastan Level 6)
 .\vendor\bin\phpstan analyse --memory-limit=1G
+
+# 4. E2E Blackbox QA dengan Cypress (memakai SQLite terisolasi)
+npm run qa:cypress
 ```
 
 ---

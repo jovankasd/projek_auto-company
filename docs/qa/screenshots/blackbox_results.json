@@ -1,0 +1,56 @@
+[
+  {
+    "id": "TC-BB-EP-01",
+    "method": "Black-Box",
+    "approach": "Equivalence Partitioning (EP)",
+    "type": "Positif",
+    "status": "Passed",
+    "actual_result": "Identitas Dealer Pro dan AUTO COMPANY tampil di navbar tanpa sisa teks XYZ Motors. Katalog menampilkan 5 mobil pada tab Semua, tersaring menjadi 1 unit EV (Tesla Model 3, aria-selected=true), lalu kembali menampilkan 5 unit saat tab Semua dipilih.",
+    "screenshot": "tc-bb-ep-01.png"
+  },
+  {
+    "id": "TC-BB-EP-02",
+    "method": "Black-Box",
+    "approach": "Equivalence Partitioning (EP)",
+    "type": "Positif",
+    "status": "Passed",
+    "actual_result": "Pengajuan Test Drive tamu menerbitkan modal E-Ticket Resmi TD-20261129-0119, tersimpan di localStorage (dealerpro_saved_tickets), terpulihkan via /find-tickets, mengembalikan PDF valid di /tiket/TD-20261129-0119/pdf, serta menampilkan logo dealer dan QR <svg> pada /tiket/TD-20261129-0119/bukti.",
+    "screenshot": "tc-bb-ep-02.png"
+  },
+  {
+    "id": "TC-BB-EP-03",
+    "method": "Black-Box",
+    "approach": "Equivalence Partitioning (EP)",
+    "type": "Positif",
+    "status": "Passed",
+    "actual_result": "Pelacakan #lacak-tiket menampilkan SRV-20261001-0001 (Ford Mustang GT 2024, B 1234 XYZ, status 'DIKERJAKAN', mekanik Rudi Hartono, total biaya Rp 1.375.000), dan halaman detail /cars/ford-mustang-gt-2024 memuat spesifikasi (450 HP) serta harga OTR Rp980.000.000.",
+    "screenshot": "tc-bb-ep-03.png"
+  },
+  {
+    "id": "TC-BB-EP-04",
+    "method": "Black-Box",
+    "approach": "Equivalence Partitioning (EP)",
+    "type": "Negatif",
+    "status": "Passed",
+    "actual_result": "Identitas Dealer Pro dan AUTO COMPANY Portal tampil pada /logind. Kata sandi salah ditolak, URL tetap di halaman login, dan pesan error 'Email atau kata sandi yang Anda masukkan tidak sesuai.' tampil.",
+    "screenshot": "tc-bb-ep-04.png"
+  },
+  {
+    "id": "TC-BB-BVA-01",
+    "method": "Black-Box",
+    "approach": "Boundary Value Analysis (BVA)",
+    "type": "Negatif",
+    "status": "Passed",
+    "actual_result": "Booking jam 21:00 WIB ditolak HTTP 422 dengan pesan 'Slot jam servis harus dalam jam operasional (8:00 - 17:00 WIB).'. Container toast terverifikasi pada z-index 60 (z-[60]) sehingga tampil tajam di atas modal z-50 dan modal E-Ticket tidak muncul.",
+    "screenshot": "tc-bb-bva-01.png"
+  },
+  {
+    "id": "TC-BB-BVA-02",
+    "method": "Black-Box",
+    "approach": "Boundary Value Analysis (BVA)",
+    "type": "Negatif",
+    "status": "Passed",
+    "actual_result": "Input keluhan 9 karakter ('Oli bocor') ditolak validasi klien minlength=10 dan backend HTTP 422 ('Catatan keluhan minimal 10 karakter.'). Pencarian tiket fiktif SRV-99991231-9999 ditolak HTTP 404 dengan pesan 'Nomor tiket tidak ditemukan. Pastikan format nomor tiket benar (contoh: SRV-20261115-0001 atau TD-20261115-0001).'.",
+    "screenshot": "tc-bb-bva-02.png"
+  }
+]

@@ -2,7 +2,7 @@
 
 [![Laravel 11](https://img.shields.io/badge/Laravel-11.x-FF2D20?logo=laravel&logoColor=white)](https://laravel.com)
 [![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white)](https://www.php.net)
-[![Pest Tests](https://img.shields.io/badge/Pest-131%20passed-brightgreen.svg)](https://pestphp.com)
+[![Pest Tests](https://img.shields.io/badge/Pest-167%20passed-brightgreen.svg)](https://pestphp.com)
 [![PHPStan](https://img.shields.io/badge/PHPStan-Level%206-2B5B84.svg)](https://phpstan.org)
 
 **Dealer Pro (AUTO COMPANY)** adalah platform portal otomotif monolith berbasis **Laravel 11**, **Blade**, **Tailwind CSS**, dan **Alpine.js** yang menyatukan showroom kendaraan interaktif 2.5D (**Swiper** + **GSAP**), katalog suku cadang OEM, pengajuan **Test Drive** dan **Booking Servis** tanpa akun/login dengan pelacakan tiket publik (`TD-` dan `SRV-`), manajemen *work order* bengkel dengan penguncian stok atomik, dasbor operasional khusus **4 peran staf internal**, serta notifikasi asinkron multi-kanal (Database, Email, dan WhatsApp).
@@ -73,6 +73,7 @@ Atau jalankan server Laravel saja dengan `php artisan serve`, lalu akses:
 | `php artisan test --compact` | Menjalankan seluruh test suite Pest (Unit & Feature) |
 | `./vendor/bin/pint --test` | Memeriksa kepatuhan gaya kode via Laravel Pint |
 | `./vendor/bin/phpstan analyse --memory-limit=1G` | Analisis statis kode `app/` (Larastan Level 6) |
+| `npm run qa:cypress` | Menjalankan E2E QA Cypress terisolasi (SQLite khusus QA) |
 | `php artisan queue:work` | Memproses antrean notifikasi database, email, dan WhatsApp secara asinkron |
 | `php artisan media:optimize` | Mengoptimalkan gambar publik di `storage/app/public` ke WebP |
 
@@ -96,9 +97,9 @@ Atau jalankan server Laravel saja dengan `php artisan serve`, lalu akses:
 ### 2. Pengajuan Tamu Tanpa Akun (*Guest-First*) & Cek Tiket Publik
 - **Tanpa Login / Tanpa Akun Pelanggan**: Pengunjung showroom publik dapat langsung mengajukan **Test Drive** (`POST /test-drive`) maupun **Booking Servis** (`POST /service-booking`) tanpa membuat akun. Antarmuka publik (`public-navbar` & `public-footer`) tidak memuat tombol registrasi/login pelanggan; navigasi utama diarahkan langsung ke **Cek Tiket**.
 - **Test Drive (`TD-YYYYMMDD-XXXX`)**: Penugasan otomatis ke *Sales* aktif via *round-robin* beban terendah, nomor tiket otomatis oleh `TicketNumberGenerator::generateTestDrive()`, penyimpanan foto SIM A terisolasi pada disk privat (`local` -> `storage/app/private/licenses/`), serta mesin status `Requested → Approved / Rejected / Cancelled → Completed`.
-- **Booking Servis (`SRV-YYYYMMDD-XXXX`)**: Validasi jam operasional dan kuota slot per jam oleh `BookingSlotValidator` (membaca pengaturan dinamis `booking.open_hour`, `booking.close_hour`, dan `booking.max_per_slot`), pencegahan *double-booking* nomor polisi pada slot jam yang sama, serta generator tiket harian terkunci (`DB::transaction` + `lockForUpdate()`).
-- **Lacak Tiket Publik (`/#lacak-tiket` & `GET /track-ticket`)**: Pengunjung dapat memantau progres pengajuan `SRV-...` maupun `TD-...`, jadwal, nama mekanik/sales, rincian biaya/item pengerjaan, dan riwayat log status langsung dari beranda tanpa login (`throttle:30,1`).
-- **Resolusi Entitas Kontak Pasif**: `User::resolveGuestCustomer()` menautkan data pemohon ke entitas kontak sementara di tabel `users` dengan status `is_active = false` semata-mata demi integritas relasi *foreign key* (`customer_id`); entitas ini ditolak oleh `LoginRequest` dan `EnsureUserIsActive` agar tidak pernah bisa masuk ke portal staf.
+- **Booking Servis (`SRV-YYYYMMDD-XXXX`)**: Validasi jam operasional dan kuota slot per jam oleh `BookingSlotValidator` (membaca pengaturan dinamis `booking.open_hour`, `booking.close_hour`, dan `booking.max_per_slot`), pencegahan *double-booking* nomor polisi pada slot jam yang sama melalui `Cache::lock` + `DB::transaction` (`lockForUpdate()`), pelepasan slot otomatis bila dibatalkan, serta pengembalian stok suku cadang terpasang (`restoreAttachedSparePartStock()`).
+- **Lacak Tiket Publik & E-Ticket PDF/QR (`/#lacak-tiket`, `GET /track-ticket`, `GET /tiket/{ticket}/bukti`, `GET /tiket/{ticket}/pdf`)**: Pengunjung dapat memantau progres pengajuan `SRV-...` maupun `TD-...`, mengunduh E-Ticket PDF berlogo & QR SVG (`QrSvgGenerator`), memulihkan tiket via nomor HP + plat (`/find-tickets`) atau `localStorage`, dengan masking PII tamu (`Cache-Control: private, no-store`) bagi pengunjung publik tanpa login (`throttle:30,1`).
+- **Resolusi Entitas Kontak Pasif**: `User::resolveGuestCustomer()` menautkan data pemohon ke entitas kontak sementara di tabel `users` dengan status `is_active = false` semata-mata demi integritas relasi *foreign key* (`customer_id`); entitas ini tidak pernah mengaitkan akun pelanggan aktif, tidak memulihkan akun terhapus, dan ditolak oleh `LoginRequest` serta `EnsureUserIsActive`.
 
 ### 3. Work Order Bengkel & Integritas Stok Atomik
 - **State Machine `ServiceStatus`**: Transisi tervalidasi (`Pending → Confirmed → InProgress → Completed` serta `Cancelled` hanya sebelum pengerjaan dimulai), lengkap dengan guard penolakan penyelesaian apabila item work order masih kosong dan pencatatan riwayat di `service_status_logs`.
@@ -107,7 +108,7 @@ Atau jalankan server Laravel saja dengan `php artisan serve`, lalu akses:
 ### 4. Portal Staf Internal (4 Peran Aktif) & Notifikasi Multi-Kanal
 - **Login Tersembunyi Portal Staf (`/logind`)**: Berlabel **"Masuk Portal Staf"** untuk personel internal dealer. Manajemen akun di `/dashboard/users` (`UserController::staffRoles()`) hanya mengelola **4 peran staf aktif**: `Owner`, `SuperAdmin`, `Sales`, dan `Mekanik`.
 - **Notifikasi Berbasis Observer**: Perubahan status di `ServiceObserver` dan `TestDriveObserver` memicu event terantre (`ServiceStatusChanged`, `TestDriveStatusChanged`) ke kanal in-app database (topbar badge polling 60 detik), Email, dan `WhatsAppChannel` (`LogWhatsAppGateway` secara default, atau driver `fonnte` / `twilio` via `.env`).
-- **Keamanan Lapisan Aplikasi**: Middleware `SecurityHeaders` (CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, dan HSTS produksi), `trustProxies('*')`, `EnsureUserIsActive` (pemutusan sesi seketika jika akun dinonaktifkan + `User::revokeAccess()`), akses foto SIM terotorisasi (`GET /dashboard/test-drives/{testDrive}/license`), `<meta name="robots" content="noindex, nofollow">` pada layout staf/auth, serta jejak audit di `AuditObserver`.
+- **Keamanan Lapisan Aplikasi**: Middleware `SecurityHeaders` (CSP ketat, `X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`, dan HSTS produksi), `TRUSTED_PROXIES` berbasis `.env`, `EnsureUserIsActive` (`User::revokeAccess()` seketika saat akun dinonaktifkan atau berubah peran), isolasi horizontal `ServicePolicy::view` untuk mekanik, akses foto SIM terotorisasi (`GET /dashboard/test-drives/{testDrive}/license`), rute `/media/{path}` yang diperkeras terhadap path traversal & SVG XSS, halaman error kustom (`403`/`404`/`500`) & lokalisasi `lang/id/`, `<meta name="robots" content="noindex, nofollow">` pada layout staf/auth, serta penyamaran data sensitif di `AuditObserver`.
 
 ---
 
