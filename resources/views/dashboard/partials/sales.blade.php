@@ -413,7 +413,7 @@
                 @method('PATCH')
                 <div>
                     <label for="rejection_reason_input" class="block text-xs font-bold uppercase text-slate-700 mb-1.5">Alasan Penolakan</label>
-                    <textarea id="rejection_reason_input" name="rejection_reason" rows="3" required placeholder="Contoh: Unit sedang dalam jadwal servis berkala atau slot jam penuh..."
+                    <textarea id="rejection_reason_input" name="rejection_reason" x-model="rejectionReason" rows="3" required placeholder="Contoh: Unit sedang dalam jadwal servis berkala atau slot jam penuh..."
                               class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:ring-2 focus:ring-blue-600 focus:outline-none"></textarea>
                 </div>
                 <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">

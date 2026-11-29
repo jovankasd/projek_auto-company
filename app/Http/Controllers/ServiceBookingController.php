@@ -15,6 +15,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\ValidationException;
@@ -75,43 +76,46 @@ class ServiceBookingController extends Controller
         }
 
         $cleanPlate = strtoupper(preg_replace('/\s+/', ' ', trim($validated['vehicle_plate_number'])));
+        $serviceDateString = $serviceDateTime->toDateString();
+        $slotLockKey = "service-booking-slot:{$serviceDateString}:{$slotHour}";
 
-        // 2. Booking slot quota validation
-        if (! $this->slotValidator->isSlotAvailable($serviceDateTime->toDateString(), $slotHour)) {
-            $maxPerSlot = $this->slotValidator->getMaxPerSlot();
+        // 2-5. Validasi kuota slot, anti double-booking, generate tiket, & insert dalam satu transaksi terkunci
+        $service = Cache::lock($slotLockKey, 10)->block(5, function () use ($user, $validated, $cleanPlate, $serviceDateTime, $serviceDateString, $slotHour) {
+            return DB::transaction(function () use ($user, $validated, $cleanPlate, $serviceDateTime, $serviceDateString, $slotHour) {
+                if (! $this->slotValidator->isSlotAvailable($serviceDateString, $slotHour, true)) {
+                    $maxPerSlot = $this->slotValidator->getMaxPerSlot();
 
-            throw ValidationException::withMessages([
-                'service_date' => 'Kuota servis untuk slot jam '.sprintf('%02d:00', $slotHour)." sudah penuh (maksimal {$maxPerSlot} kendaraan). Silakan pilih jam lain.",
-            ]);
-        }
+                    throw ValidationException::withMessages([
+                        'service_date' => 'Kuota servis untuk slot jam '.sprintf('%02d:00', $slotHour)." sudah penuh (maksimal {$maxPerSlot} kendaraan). Silakan pilih jam lain.",
+                    ]);
+                }
 
-        // 3. Anti double-booking validation (plat + jam sama)
-        if (! $this->slotValidator->isPlateAvailable($serviceDateTime->toDateString(), $slotHour, $cleanPlate)) {
-            throw ValidationException::withMessages([
-                'vehicle_plate_number' => 'Kendaraan dengan nomor plat ini sudah terdaftar servis pada jam yang sama.',
-            ]);
-        }
+                if (! $this->slotValidator->isPlateAvailable($serviceDateString, $slotHour, $cleanPlate, true)) {
+                    throw ValidationException::withMessages([
+                        'vehicle_plate_number' => 'Kendaraan dengan nomor plat ini sudah terdaftar servis pada jam yang sama.',
+                    ]);
+                }
 
-        // 4. Generate unique ticket number with transaction
-        $ticketNumber = $this->ticketGenerator->generate();
+                $ticketNumber = $this->ticketGenerator->generate();
 
-        // 5. Create service in transaction
-        $service = DB::transaction(function () use ($user, $ticketNumber, $validated, $cleanPlate, $serviceDateTime, $slotHour) {
-            return Service::create([
-                'ticket_number' => $ticketNumber,
-                'customer_id' => $user->id,
-                'vehicle_plate_number' => $cleanPlate,
-                'vehicle_model' => $validated['vehicle_model'],
-                'vehicle_year' => $validated['vehicle_year'],
-                'odometer_km' => $validated['odometer_km'],
-                'service_type' => $validated['service_type'],
-                'service_date' => $serviceDateTime,
-                'slot_hour' => $slotHour,
-                'complaint_notes' => $validated['complaint_notes'],
-                'status' => ServiceStatus::Pending,
-                'total_cost' => 0,
-            ]);
+                return Service::create([
+                    'ticket_number' => $ticketNumber,
+                    'customer_id' => $user->id,
+                    'vehicle_plate_number' => $cleanPlate,
+                    'vehicle_model' => $validated['vehicle_model'],
+                    'vehicle_year' => $validated['vehicle_year'],
+                    'odometer_km' => $validated['odometer_km'],
+                    'service_type' => $validated['service_type'],
+                    'service_date' => $serviceDateTime,
+                    'slot_hour' => $slotHour,
+                    'complaint_notes' => $validated['complaint_notes'],
+                    'status' => ServiceStatus::Pending,
+                    'total_cost' => 0,
+                ]);
+            });
         });
+
+        $ticketNumber = (string) $service->ticket_number;
 
         // 6. Notify Super Admins
         $superAdmins = User::where('role', UserRole::SuperAdmin)->where('is_active', true)->get();

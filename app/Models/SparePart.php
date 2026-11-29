@@ -185,7 +185,7 @@ class SparePart extends Model
 
                 return asset('images/spare-parts/toyota-oil-filter.jpg');
             }
-        );
+        )->shouldCache();
     }
 
     // --- Route Model Binding ---

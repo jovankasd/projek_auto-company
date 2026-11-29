@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\TestDrive;
+use App\Models\User;
 use App\Notifications\Channels\WhatsAppChannel;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -22,7 +23,10 @@ class TestDriveApproved extends Notification implements ShouldQueue
      */
     public function via(object $notifiable): array
     {
-        $channels = ['database', 'mail'];
+        $channels = ['database'];
+        if (! ($notifiable instanceof User && $notifiable->isGeneratedGuestEmail())) {
+            $channels[] = 'mail';
+        }
         if (config('services.whatsapp.enabled', false)) {
             $channels[] = WhatsAppChannel::class;
         }

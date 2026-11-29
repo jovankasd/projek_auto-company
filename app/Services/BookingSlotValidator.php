@@ -16,14 +16,18 @@ class BookingSlotValidator
      * Note: Pengecekan ini membaca jumlah record aktif tanpa row/gap lock; lihat ADR-003
      * untuk catatan peningkatan lock transaksi pada skenario konkurensi tinggi.
      */
-    public function getRemainingQuota(string $serviceDate, int $slotHour): int
+    public function getRemainingQuota(string $serviceDate, int $slotHour, bool $forUpdate = false): int
     {
-        $date = Carbon::parse($serviceDate)->toDateString();
-
-        $count = Service::whereDate('service_date', $date)
+        $parsed = Carbon::parse($serviceDate);
+        $query = Service::whereBetween('service_date', [$parsed->copy()->startOfDay(), $parsed->copy()->endOfDay()])
             ->where('slot_hour', $slotHour)
-            ->whereNotIn('status', ['cancelled'])
-            ->count();
+            ->whereNotIn('status', ['cancelled']);
+
+        if ($forUpdate) {
+            $query->lockForUpdate();
+        }
+
+        $count = $query->count();
 
         return max(0, $this->getMaxPerSlot() - $count);
     }
@@ -31,23 +35,27 @@ class BookingSlotValidator
     /**
      * Validasi kuota slot jam (BR-02: maks 3 kendaraan per slot_hour).
      */
-    public function isSlotAvailable(string $serviceDate, int $slotHour): bool
+    public function isSlotAvailable(string $serviceDate, int $slotHour, bool $forUpdate = false): bool
     {
-        return $this->getRemainingQuota($serviceDate, $slotHour) > 0;
+        return $this->getRemainingQuota($serviceDate, $slotHour, $forUpdate) > 0;
     }
 
     /**
      * Validasi anti double-booking plat + jam sama (BR-04).
      */
-    public function isPlateAvailable(string $serviceDate, int $slotHour, string $plate): bool
+    public function isPlateAvailable(string $serviceDate, int $slotHour, string $plate, bool $forUpdate = false): bool
     {
-        $date = Carbon::parse($serviceDate)->toDateString();
-
-        return ! Service::whereDate('service_date', $date)
+        $parsed = Carbon::parse($serviceDate);
+        $query = Service::whereBetween('service_date', [$parsed->copy()->startOfDay(), $parsed->copy()->endOfDay()])
             ->where('slot_hour', $slotHour)
             ->where('vehicle_plate_number', strtoupper($plate))
-            ->whereNotIn('status', ['cancelled'])
-            ->exists();
+            ->whereNotIn('status', ['cancelled']);
+
+        if ($forUpdate) {
+            $query->lockForUpdate();
+        }
+
+        return ! $query->exists();
     }
 
     public function getMaxPerSlot(): int

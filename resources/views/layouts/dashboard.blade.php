@@ -12,7 +12,11 @@
     <x-font-head />
 
     <!-- Scripts & Styles -->
-    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/dashboard-charts.js'])
+    @if(!empty($withCharts))
+        @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/dashboard-charts.js'])
+    @else
+        @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @endif
 </head>
 <body class="h-full font-sans antialiased text-slate-800 bg-slate-50" x-data="{ sidebarOpen: false }" @keydown.escape.window="sidebarOpen = false">
     @php

@@ -28,11 +28,11 @@ class DashboardController extends Controller
         $role = $user->role instanceof UserRole ? $user->role : UserRole::tryFrom((string) $user->role);
 
         return match ($role) {
-            UserRole::Customer => $this->customerDashboard($user),
             UserRole::Mekanik => $this->mekanikDashboard($user, $request),
             UserRole::Sales => $this->salesDashboard($user, $request),
             UserRole::SuperAdmin => $this->superAdminDashboard(),
             UserRole::Owner => $this->ownerDashboard($request),
+            default => $this->customerDashboard($user),
         };
     }
 
@@ -119,8 +119,9 @@ class DashboardController extends Controller
         // Ambil suku cadang mobil (sparepart) visual untuk perbaikan
         $spareParts = SparePart::available()->ordered()->get();
 
-        // Ambil tiket servis aktif yang dapat dikerjakan mekanik untuk pilihan modal pasang sparepart
+        // Ambil tiket servis aktif yang dapat dikerjakan mekanik untuk pilihan modal pasang sparepart (eager load customer)
         $activeServicesList = Service::whereIn('status', [ServiceStatus::Confirmed, ServiceStatus::InProgress])
+            ->with('customer:id,name')
             ->where(function ($q) use ($user) {
                 $q->where('assigned_mechanic_id', $user->id)
                     ->orWhereNull('assigned_mechanic_id');

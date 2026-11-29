@@ -40,7 +40,7 @@
 
         <div class="mt-6">
             <x-primary-button class="w-full justify-center">
-                Masuk Portal Staf
+                {{ request()->routeIs('login.hidden') ? 'Masuk Portal Staf' : 'Masuk Akun' }}
             </x-primary-button>
         </div>
     </form>

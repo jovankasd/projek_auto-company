@@ -15,11 +15,27 @@ use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SparePartController;
 use App\Http\Controllers\TestDriveController;
 use App\Http\Controllers\UserController;
+use App\Http\Middleware\EnsureUserIsActive;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 // Halaman Publik
 Route::get('/', [HomeController::class, 'index'])->name('home');
-Route::get('/media/{path}', [HomeController::class, 'servePublicMedia'])->where('path', '.*')->name('media.public');
+Route::get('/media/{path}', [HomeController::class, 'servePublicMedia'])
+    ->where('path', '.*')
+    ->withoutMiddleware([
+        EncryptCookies::class,
+        AddQueuedCookiesToResponse::class,
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        ValidateCsrfToken::class,
+        EnsureUserIsActive::class,
+    ])
+    ->name('media.public');
 Route::get('/track-ticket', [HomeController::class, 'trackTicket'])->middleware('throttle:30,1')->name('ticket.track');
 Route::get('/find-tickets', [HomeController::class, 'findTickets'])->middleware('throttle:20,1')->name('ticket.find');
 Route::get('/tiket/{ticket}/bukti', [HomeController::class, 'ticketReceipt'])->middleware('throttle:60,1')->name('ticket.receipt');

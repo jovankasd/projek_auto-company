@@ -17,7 +17,7 @@
             </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
+        <div class="no-print flex flex-wrap items-center gap-3 shrink-0">
             <a href="{{ route('reports.index') }}" class="min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition inline-flex items-center gap-2 shadow-sm">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -72,7 +72,7 @@
         </div>
 
         <!-- Mode Navigasi Tab Tampilan Owner -->
-        <div class="inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200/80 shrink-0 text-xs self-start lg:self-center" role="tablist" aria-label="Mode tampilan laporan owner">
+        <div class="no-print inline-flex p-1 rounded-2xl bg-slate-100 border border-slate-200/80 shrink-0 text-xs self-start lg:self-center" role="tablist" aria-label="Mode tampilan laporan owner">
             <button type="button" 
                     role="tab"
                     :aria-selected="(activeTab === 'summary').toString()"
@@ -99,7 +99,7 @@
     </div>
 
     <!-- TAB 1: RINGKASAN HASIL (EXECUTIVE SUMMARY) -->
-    <div x-show="activeTab === 'summary'" class="space-y-8">
+    <div x-show="activeTab === 'summary'" class="space-y-8 print:!block">
         <!-- 4 Kartu KPI Hasil Usaha Utama -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <!-- KPI 1: Pemasukan Bulan Ini -->
@@ -317,7 +317,7 @@
     </div>
 
     <!-- TAB 2: LAPORAN KESELURUHAN 3 DIVISI (CONSOLIDATED MASTER REPORT) -->
-    <div x-show="activeTab === 'detail'" class="space-y-8">
+    <div x-show="activeTab === 'detail'" x-cloak class="space-y-8 print:!block">
         <!-- 3 Kartu Rangkuman Terpadu Divisi -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <!-- 1. LAPORAN DIVISI SALES -->

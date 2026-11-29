@@ -185,8 +185,16 @@
     @php
         $isService = $type === 'service' && $service !== null;
         $statusLabel = $isService ? $service->status->label() : $testDrive->status->label();
+        $statusValue = $isService ? $service->status->value : $testDrive->status->value;
+        [$statusBg, $statusFg] = match ($statusValue) {
+            'completed' => ['#d1fae5', '#065f46'],
+            'in_progress', 'approved', 'confirmed' => ['#dbeafe', '#1e40af'],
+            'cancelled', 'rejected' => ['#fee2e2', '#991b1b'],
+            default => ['#fef3c7', '#92400e'],
+        };
         $customerName = $isService ? ($service->customer->name ?? 'Pelanggan Showroom') : ($testDrive->customer->name ?? 'Pelanggan Showroom');
-        $customerPhone = $isService ? ($service->customer->phone_number ?? '-') : ($testDrive->customer->phone_number ?? '-');
+        $customerPhone = $displayCustomerPhone ?? ($isService ? ($service->customer->phone_number ?? '-') : ($testDrive->customer->phone_number ?? '-'));
+        $driverLicenseDisplay = $displayDriverLicenseId ?? ($testDrive?->driver_license_id ?: '-');
         $scheduleText = $isService
             ? $service->service_date->translatedFormat('l, d F Y').' • '.sprintf('%02d:00 WIB', (int) $service->slot_hour)
             : $testDrive->preferred_date->translatedFormat('l, d F Y • H:i').' WIB';
@@ -225,7 +233,7 @@
                 <td style="width: 72%;">
                     <div class="ticket-code-label">Nomor Tiket Reservasi</div>
                     <div class="ticket-code">{{ $ticketNumber }}</div>
-                    <span class="status-pill">Status: {{ $statusLabel }}</span>
+                    <span class="status-pill" style="background-color: {{ $statusBg }}; color: {{ $statusFg }};">Status: {{ $statusLabel }}</span>
                     <div class="cell-sub" style="margin-top: 6px;">
                         Dicatat pada: {{ ($isService ? $service->created_at : $testDrive->created_at)?->translatedFormat('d M Y, H:i') }} WIB
                     </div>
@@ -281,7 +289,7 @@
                     <td class="info-cell">
                         <div class="cell-label">Unit Test Drive</div>
                         <div class="cell-value">{{ $unitTitle }}</div>
-                        <div class="cell-sub">Nomor SIM: {{ $testDrive->driver_license_id ?: '-' }}</div>
+                        <div class="cell-sub">Nomor SIM: {{ $driverLicenseDisplay }}</div>
                     </td>
                     <td class="info-cell">
                         <div class="cell-label">Sales Executive Pendamping</div>
@@ -301,6 +309,14 @@
                 @if($service->mechanic_notes)
                     <div class="cell-label" style="margin-top: 8px;">Catatan Teknisi Bengkel</div>
                     <div style="font-size: 10px; color: #334155;">{{ $service->mechanic_notes }}</div>
+                @endif
+                @if($service->recommendation)
+                    <div class="cell-label" style="margin-top: 8px;">Rekomendasi Berikutnya</div>
+                    <div style="font-size: 10px; color: #334155;">{{ $service->recommendation }}</div>
+                @endif
+                @if($service->cancellation_reason)
+                    <div class="cell-label" style="margin-top: 8px; color: #b91c1c;">Alasan Pembatalan</div>
+                    <div style="font-size: 10px; color: #991b1b;">{{ $service->cancellation_reason }}</div>
                 @endif
             </div>
 
@@ -331,10 +347,16 @@
                     </table>
                 </div>
             @endif
-        @elseif($testDrive->sales_notes)
+        @elseif($testDrive->sales_notes || $testDrive->rejection_reason)
             <div class="section-box">
-                <div class="cell-label">Catatan &amp; Promo</div>
-                <div style="font-size: 10px; color: #1e293b;">{!! nl2br(e($testDrive->sales_notes)) !!}</div>
+                @if($testDrive->sales_notes)
+                    <div class="cell-label">Catatan &amp; Promo</div>
+                    <div style="font-size: 10px; color: #1e293b;">{!! nl2br(e($testDrive->sales_notes)) !!}</div>
+                @endif
+                @if($testDrive->rejection_reason)
+                    <div class="cell-label" style="margin-top: 8px; color: #b91c1c;">Alasan Penolakan</div>
+                    <div style="font-size: 10px; color: #991b1b;">{{ $testDrive->rejection_reason }}</div>
+                @endif
             </div>
         @endif
 

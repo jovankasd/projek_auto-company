@@ -45,6 +45,7 @@ class RegisteredUserController extends Controller
         event(new Registered($user));
 
         Auth::login($user);
+        $request->session()->regenerate();
 
         if ($request->session()->has('pending_test_drive')) {
             return redirect()->route('home')

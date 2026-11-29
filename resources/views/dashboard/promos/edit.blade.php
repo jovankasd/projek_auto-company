@@ -99,7 +99,7 @@
                 <label for="edit_promo_banner_image" class="block text-xs font-bold uppercase text-slate-600 mb-1.5">Perbarui Banner (Opsional)</label>
                 @if($promo->banner_image)
                     <div class="mb-3 w-48 h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
-                        <img src="{{ asset($promo->banner_image) }}" alt="{{ $promo->title }}" class="w-full h-full object-cover">
+                        <img src="{{ \App\Models\Car::resolveImageUrl($promo->banner_image) }}" alt="{{ $promo->title }}" class="w-full h-full object-cover">
                     </div>
                 @endif
                 <input id="edit_promo_banner_image" type="file" name="banner_image" accept="image/png,image/webp,image/jpeg"

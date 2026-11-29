@@ -16,7 +16,7 @@
                 <div class="flex items-center gap-3">
                     <img src="{{ asset('images/logo.jpg') }}"
                          alt="Dealer Pro"
-                         class="h-9 w-9 rounded-xl object-cover border border-slate-200 shadow-sm">
+                         class="h-9 w-auto max-w-[54px] rounded-xl object-contain bg-white p-0.5 border border-slate-200 shadow-sm">
                     <div>
                         <span class="font-display font-extrabold text-lg tracking-tight text-slate-900 block leading-none">
                             Dealer Pro

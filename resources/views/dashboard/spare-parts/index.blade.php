@@ -31,6 +31,9 @@
         <!-- Filter & Search Bar -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
             <form method="GET" action="{{ route('spare-parts.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                @if(!empty($showTrashed))
+                    <input type="hidden" name="trashed" value="1">
+                @endif
                 <!-- Search -->
                 <div class="lg:col-span-2">
                     <label for="sp_filter_search" class="sr-only">Cari suku cadang</label>

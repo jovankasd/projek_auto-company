@@ -24,6 +24,9 @@ class PasswordController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
+        $request->user()->forceFill(['remember_token' => null])->saveQuietly();
+        $request->session()->regenerate();
+
         return back()->with('status', 'password-updated');
     }
 }

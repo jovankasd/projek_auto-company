@@ -143,7 +143,12 @@ class TestDriveSeeder extends Seeder
                 'rejection_reason' => $hl['status'] === TestDriveStatus::Rejected
                     ? 'Jadwal unit bentrok dengan agenda maintenance showroom.'
                     : null,
-                'sales_notes' => 'Lead dummy untuk analitik showroom AUTO COMPANY.',
+                'sales_notes' => match ($hl['status']) {
+                    TestDriveStatus::Completed => 'Sesi test drive terlaksana lancar sesuai jadwal showroom.',
+                    TestDriveStatus::Approved => 'Jadwal dikonfirmasi dan unit telah disiapkan oleh tim showroom.',
+                    TestDriveStatus::Rejected => 'Disarankan penjadwalan ulang pada slot waktu berikutnya.',
+                    default => 'Pengajuan diterima, menunggu konfirmasi jadwal bersama Sales Executive.',
+                },
                 'created_at_override' => $prefDate->copy()->subDay(),
             ];
         }

@@ -86,8 +86,8 @@ class UserController extends Controller
             'role' => $validated['role'],
             'password' => Hash::make($validated['password']),
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
-            'email_verified_at' => now(),
         ]);
+        $user->forceFill(['email_verified_at' => now()])->saveQuietly();
 
         $roleEnum = UserRole::from((string) $validated['role']);
 
@@ -151,9 +151,11 @@ class UserController extends Controller
             $userData['password'] = Hash::make($validated['password']);
         }
 
+        $roleChanged = (string) $validated['role'] !== $currentRoleValue;
+
         $user->update($userData);
 
-        if (! $user->is_active || ($passwordChanged && $user->id !== $request->user()?->id)) {
+        if (! $user->is_active || (($passwordChanged || $roleChanged) && $user->id !== $request->user()?->id)) {
             $user->revokeAccess();
         }
 

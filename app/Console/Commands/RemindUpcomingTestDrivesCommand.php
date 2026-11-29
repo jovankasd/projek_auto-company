@@ -27,7 +27,8 @@ class RemindUpcomingTestDrivesCommand extends Command
 
         foreach ($testDrives as $testDrive) {
             $carName = $testDrive->car->model_name ?? 'Unit Kendaraan';
-            Log::info("[Pengingat Test Drive] Mengingatkan {$testDrive->customer->name} untuk unit {$carName} bersama sales {$testDrive->sales?->name}");
+            $customerName = $testDrive->customer->name ?? 'Pelanggan';
+            Log::info("[Pengingat Test Drive] Mengingatkan {$customerName} untuk unit {$carName} bersama sales {$testDrive->sales?->name}");
         }
 
         $this->info('Pengingat jadwal test drive berhasil diproses.');

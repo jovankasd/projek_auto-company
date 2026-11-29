@@ -51,55 +51,60 @@ class TestDriveController extends Controller
 
         $validated = $request->validated();
 
-        $appliedPromo = null;
         $rawPromoCode = strtoupper(trim((string) ($validated['promo_code'] ?? '')));
-        if ($rawPromoCode !== '') {
-            $appliedPromo = Promo::active()
-                ->whereRaw('UPPER(code) = ?', [$rawPromoCode])
-                ->first();
 
-            if (! $appliedPromo) {
-                throw ValidationException::withMessages([
-                    'promo_code' => 'Kode promo tidak ditemukan atau sudah berakhir.',
-                ]);
-            }
-
-            if ($appliedPromo->max_usage !== null && (int) $appliedPromo->used_count >= (int) $appliedPromo->max_usage) {
-                throw ValidationException::withMessages([
-                    'promo_code' => 'Kuota penggunaan kode promo ini sudah habis.',
-                ]);
-            }
-
-            if ($appliedPromo->car_id !== null && (int) $appliedPromo->car_id !== (int) $validated['car_id']) {
-                throw ValidationException::withMessages([
-                    'promo_code' => 'Kode promo ini tidak berlaku untuk unit mobil yang dipilih.',
-                ]);
-            }
-        }
-
-        // Round-robin sales assignment
-        $salesList = User::where('role', UserRole::Sales)->where('is_active', true)->get();
-        $assignedSales = $salesList->sortBy(function (User $salesUser) {
-            return $salesUser->assignedTestDrives()->count();
-        })->first();
+        // Round-robin sales assignment tanpa N+1 query
+        $assignedSales = User::where('role', UserRole::Sales)
+            ->where('is_active', true)
+            ->withCount('assignedTestDrives')
+            ->orderBy('assigned_test_drives_count')
+            ->orderBy('id')
+            ->first();
 
         $imagePath = null;
         if ($request->hasFile('driver_license_image')) {
             $imagePath = $request->file('driver_license_image')->store('licenses', 'local');
         }
 
-        $notes = trim((string) ($validated['notes'] ?? ''));
-        if ($appliedPromo) {
-            $promoTag = "[Promo: {$appliedPromo->code} - {$appliedPromo->title}]";
-            $notes = $notes !== '' ? $promoTag."\n".$notes : $promoTag;
-        }
+        $baseNotes = trim((string) ($validated['notes'] ?? ''));
 
-        $testDrive = DB::transaction(function () use ($user, $validated, $assignedSales, $imagePath, $notes, $appliedPromo) {
-            if ($appliedPromo) {
+        /** @var array{testDrive: TestDrive, promo: Promo|null} $txResult */
+        $txResult = DB::transaction(function () use ($user, $validated, $assignedSales, $imagePath, $baseNotes, $rawPromoCode): array {
+            $appliedPromo = null;
+            if ($rawPromoCode !== '') {
+                $appliedPromo = Promo::active()
+                    ->whereRaw('UPPER(code) = ?', [$rawPromoCode])
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $appliedPromo) {
+                    throw ValidationException::withMessages([
+                        'promo_code' => 'Kode promo tidak ditemukan atau sudah berakhir.',
+                    ]);
+                }
+
+                if ($appliedPromo->max_usage !== null && (int) $appliedPromo->used_count >= (int) $appliedPromo->max_usage) {
+                    throw ValidationException::withMessages([
+                        'promo_code' => 'Kuota penggunaan kode promo ini sudah habis.',
+                    ]);
+                }
+
+                if ($appliedPromo->car_id !== null && (int) $appliedPromo->car_id !== (int) $validated['car_id']) {
+                    throw ValidationException::withMessages([
+                        'promo_code' => 'Kode promo ini tidak berlaku untuk unit mobil yang dipilih.',
+                    ]);
+                }
+
                 $appliedPromo->increment('used_count');
             }
 
-            return TestDrive::create([
+            $notes = $baseNotes;
+            if ($appliedPromo) {
+                $promoTag = "[Promo: {$appliedPromo->code} - {$appliedPromo->title}]";
+                $notes = $notes !== '' ? $promoTag."\n".$notes : $promoTag;
+            }
+
+            $testDrive = TestDrive::create([
                 'customer_id' => $user->id,
                 'car_id' => $validated['car_id'],
                 'sales_id' => $assignedSales?->id,
@@ -110,7 +115,12 @@ class TestDriveController extends Controller
                 'status' => TestDriveStatus::Requested,
                 'sales_notes' => $notes !== '' ? $notes : null,
             ]);
+
+            return ['testDrive' => $testDrive, 'promo' => $appliedPromo];
         });
+
+        $testDrive = $txResult['testDrive'];
+        $appliedPromo = $txResult['promo'];
 
         $testDrive->loadMissing(['car', 'sales']);
 
@@ -174,7 +184,7 @@ class TestDriveController extends Controller
         $user = $request->user();
 
         $testDrives = TestDrive::where('customer_id', $user->id)
-            ->with(['car', 'sales'])
+            ->with(['car' => fn ($q) => $q->withTrashed(), 'sales'])
             ->latest('preferred_date')
             ->paginate(10);
 
@@ -196,11 +206,15 @@ class TestDriveController extends Controller
             'sales_notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $testDrive->update([
+        $updateData = [
             'status' => TestDriveStatus::Approved,
             'approved_at' => now(),
             'sales_notes' => $validated['sales_notes'] ?? $testDrive->sales_notes,
-        ]);
+        ];
+        if (auth()->user()?->isSales() && is_null($testDrive->sales_id)) {
+            $updateData['sales_id'] = auth()->id();
+        }
+        $testDrive->update($updateData);
 
         $customerName = $testDrive->customer->name ?? 'Pelanggan';
         $message = "Test drive untuk {$customerName} berhasil disetujui.";
@@ -233,10 +247,14 @@ class TestDriveController extends Controller
             'rejection_reason.required' => 'Alasan penolakan pengajuan test drive wajib diisi.',
         ]);
 
-        $testDrive->update([
+        $updateData = [
             'status' => TestDriveStatus::Rejected,
             'rejection_reason' => $validated['rejection_reason'],
-        ]);
+        ];
+        if (auth()->user()?->isSales() && is_null($testDrive->sales_id)) {
+            $updateData['sales_id'] = auth()->id();
+        }
+        $testDrive->update($updateData);
 
         $customerName = $testDrive->customer->name ?? 'Pelanggan';
         $message = "Test drive untuk {$customerName} telah ditolak.";
@@ -267,11 +285,15 @@ class TestDriveController extends Controller
             'sales_notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        $testDrive->update([
+        $updateData = [
             'status' => TestDriveStatus::Completed,
             'completed_at' => now(),
             'sales_notes' => $validated['sales_notes'] ?? $testDrive->sales_notes,
-        ]);
+        ];
+        if (auth()->user()?->isSales() && is_null($testDrive->sales_id)) {
+            $updateData['sales_id'] = auth()->id();
+        }
+        $testDrive->update($updateData);
 
         $customerName = $testDrive->customer->name ?? 'Pelanggan';
         $message = "Test drive untuk {$customerName} ditandai selesai.";
@@ -322,10 +344,21 @@ class TestDriveController extends Controller
     {
         $this->authorize('viewLicense', $testDrive);
 
-        if (! $testDrive->driver_license_image || ! Storage::disk('local')->exists($testDrive->driver_license_image)) {
+        $path = str_replace('\\', '/', (string) $testDrive->driver_license_image);
+        if (
+            $path === ''
+            || ! str_starts_with($path, 'licenses/')
+            || str_contains($path, '..')
+            || str_contains($path, "\0")
+            || ! Storage::disk('local')->exists($path)
+        ) {
             abort(404, 'Dokumen SIM tidak ditemukan.');
         }
 
-        return Storage::disk('local')->response($testDrive->driver_license_image);
+        return Storage::disk('local')->response($path, null, [
+            'Cache-Control' => 'private, no-store, no-cache, must-revalidate, max-age=0',
+            'Pragma' => 'no-cache',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

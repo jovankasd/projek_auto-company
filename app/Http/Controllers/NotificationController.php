@@ -118,7 +118,13 @@ class NotificationController extends Controller
         }
 
         $url = trim($rawUrl);
-        if ($url === '' || $url === '#' || str_starts_with($url, '//')) {
+        if (
+            $url === ''
+            || $url === '#'
+            || str_starts_with($url, '//')
+            || str_contains($url, '\\')
+            || preg_match('/[\x00-\x1F\x7F]/', $url) === 1
+        ) {
             return null;
         }
 
@@ -135,12 +141,15 @@ class NotificationController extends Controller
 
             $host = strtolower((string) ($parsed['host'] ?? ''));
             $appHost = parse_url((string) config('app.url'), PHP_URL_HOST);
-            $allowedHosts = array_filter(array_unique([
-                strtolower($request->getHost()),
+            $allowedHosts = [
                 is_string($appHost) ? strtolower($appHost) : null,
-                'localhost',
-                '127.0.0.1',
-            ]));
+            ];
+            if (! app()->isProduction()) {
+                $allowedHosts[] = strtolower($request->getHost());
+                $allowedHosts[] = 'localhost';
+                $allowedHosts[] = '127.0.0.1';
+            }
+            $allowedHosts = array_filter(array_unique($allowedHosts));
 
             if ($host === '' || ! in_array($host, $allowedHosts, true)) {
                 return null;
