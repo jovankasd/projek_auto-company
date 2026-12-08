@@ -2,7 +2,7 @@
 
 [![Laravel 11](https://img.shields.io/badge/Laravel-11.x-FF2D20?logo=laravel&logoColor=white)](https://laravel.com)
 [![PHP 8.2+](https://img.shields.io/badge/PHP-8.2%2B-777BB4?logo=php&logoColor=white)](https://www.php.net)
-[![Pest Tests](https://img.shields.io/badge/Pest-167%20passed-brightgreen.svg)](https://pestphp.com)
+[![Pest Tests](https://img.shields.io/badge/Pest-170%20passed-brightgreen.svg)](https://pestphp.com)
 [![PHPStan](https://img.shields.io/badge/PHPStan-Level%206-2B5B84.svg)](https://phpstan.org)
 
 **Dealer Pro (AUTO COMPANY)** adalah platform portal otomotif monolith berbasis **Laravel 11**, **Blade**, **Tailwind CSS**, dan **Alpine.js** yang menyatukan showroom kendaraan interaktif 2.5D (**Swiper** + **GSAP**), katalog suku cadang OEM, pengajuan **Test Drive** dan **Booking Servis** tanpa akun/login dengan pelacakan tiket publik (`TD-` dan `SRV-`), manajemen *work order* bengkel dengan penguncian stok atomik, dasbor operasional khusus **4 peran staf internal**, serta notifikasi asinkron multi-kanal (Database, Email, dan WhatsApp).
@@ -76,6 +76,8 @@ Atau jalankan server Laravel saja dengan `php artisan serve`, lalu akses:
 | `npm run qa:cypress` | Menjalankan E2E QA Cypress terisolasi (SQLite khusus QA) |
 | `php artisan queue:work` | Memproses antrean notifikasi database, email, dan WhatsApp secara asinkron |
 | `php artisan media:optimize` | Mengoptimalkan gambar publik di `storage/app/public` ke WebP |
+
+Untuk panduan perintah lengkap di Windows PowerShell (filter test, mode interaktif Cypress, pengelolaan server demo, dan satu baris pra-push), lihat [Panduan Perintah Testing PowerShell](docs/PANDUAN_TESTING.md).
 
 ### Tugas Terjadwal (`routes/console.php`)
 
@@ -154,7 +156,7 @@ Kredensial berikut hanya dibuat apabila `php artisan db:seed --class=DemoSeeder`
 |:---|:---|:---|:---|
 | **Owner** | `owner@xyzmotors.id` | `password` | Ringkasan eksekutif, kinerja divisi Sales & Bengkel, serta laporan finansial detail |
 | **Super Admin** | `superadmin@xyzmotors.id` | `password` | Manajemen penuh unit mobil, promo, suku cadang, penugasan mekanik, akun staf (`/dashboard/users`), laporan, audit log, dan pengaturan |
-| **Sales** | `sales@xyzmotors.id` | `password` | Manajemen lead Test Drive, verifikasi foto SIM terotorisasi, kontak WhatsApp pelanggan, serta katalog mobil, promo, dan suku cadang |
+| **Sales** | `sales@xyzmotors.id` | `password` | Manajemen lead Test Drive, verifikasi foto SIM terotorisasi, kontak WhatsApp pelanggan, serta katalog mobil dan promo |
 | **Admin Mekanik** | `mekanik1@xyzmotors.id`, `mekanik2@xyzmotors.id`, `mekanik@xyzmotors.id` | `password` | Antrean work order servis, pembaruan status pengerjaan, pengisian item jasa/onderdil, dan manajemen gudang suku cadang |
 
 > Pelanggan akhir tidak memiliki akun portal atau kredensial login. Seluruh reservasi dan pengecekan status pelanggan dilakukan sebagai tamu publik pada beranda (`/`) dan `#lacak-tiket` menggunakan nomor tiket `TD-` atau `SRV-`.
@@ -164,6 +166,7 @@ Kredensial berikut hanya dibuat apabila `php artisan db:seed --class=DemoSeeder`
 ## Panduan Lanjutan & Kontribusi
 
 - [Panduan Menjalankan Lokal (Windows / SQLite / XAMPP)](CARA_MENJALANKAN.md)
+- [Panduan Perintah Testing PowerShell](docs/PANDUAN_TESTING.md)
 - [Arsitektur Sistem Terperinci](docs/ARCHITECTURE.md)
 - [Panduan Deployment Produksi](docs/DEPLOYMENT.md)
 - [Panduan Kontribusi & Standar Kode](docs/CONTRIBUTING.md)

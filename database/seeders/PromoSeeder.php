@@ -16,7 +16,7 @@ class PromoSeeder extends Seeder
         }
 
         $mustang = Car::where('slug', 'ford-mustang-gt-2024')->first();
-        $bmw = Car::where('slug', 'bmw-m4-competition-2024')->first();
+        $porsche = Car::where('slug', 'porsche-911-turbo-s-992-2026')->first();
 
         $promos = [
             [
@@ -33,12 +33,12 @@ class PromoSeeder extends Seeder
                 'is_active' => true,
             ],
             [
-                'code' => 'M4LUXURY50JT',
-                'title' => 'Potongan Khusus BMW M4 Competition',
-                'description' => 'Cashback langsung Rp50.000.000 untuk setiap pemesanan unit BMW M4 Competition bulan ini.',
+                'code' => 'PORSCHE50JT',
+                'title' => 'Potongan Khusus Porsche 911 Turbo S (992)',
+                'description' => 'Cashback langsung Rp50.000.000 untuk pemesanan unit Porsche 911 Turbo S (992) bulan ini.',
                 'discount_type' => DiscountType::Fixed,
                 'discount_value' => 50000000.00,
-                'car_id' => $bmw?->id,
+                'car_id' => $porsche?->id,
                 'starts_at' => now()->subDays(2),
                 'ends_at' => now()->addDays(40),
                 'max_usage' => 5,

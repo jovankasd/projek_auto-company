@@ -111,6 +111,10 @@ function cleanupTempDb() {
 }
 
 async function main() {
+    const cliFlags = new Set(process.argv.slice(2));
+    const isOpenMode = cliFlags.has('--open');
+    const isVideoMode = cliFlags.has('--video');
+
     fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
     cleanupTempDb();
     fs.writeFileSync(TEMP_DB, '');
@@ -133,34 +137,58 @@ async function main() {
         },
     );
 
+    const handleTermination = () => {
+        killProcessTree(serverProc);
+        cleanupTempDb();
+        process.exit(130);
+    };
+    process.once('SIGINT', handleTermination);
+    process.once('SIGTERM', handleTermination);
+
     let exitCode = 1;
 
     try {
         await waitForServer(baseUrl);
-        console.log('[QA Cypress] Local Laravel server is ready. Running Cypress headless...');
 
         const cypressCli = path.join(ROOT_DIR, 'node_modules', 'cypress', 'bin', 'cypress');
+        if (isVideoMode) {
+            env.CYPRESS_QA_VIDEO = 'true';
+            const videosDir = path.join(ROOT_DIR, 'cypress', 'videos');
+            if (fs.existsSync(videosDir)) {
+                for (const entry of fs.readdirSync(videosDir)) {
+                    if (entry.endsWith('.mp4')) {
+                        try {
+                            fs.unlinkSync(path.join(videosDir, entry));
+                        } catch {
+                            // ignore
+                        }
+                    }
+                }
+            }
+        }
+        const configPairs = [`baseUrl=${baseUrl}`];
 
-        const cypressRes = spawnSync(
-            process.execPath,
-            [
-                cypressCli,
-                'run',
-                '--spec',
-                'cypress/e2e/qa_blackbox.cy.js',
-                '--config',
-                `baseUrl=${baseUrl}`,
-            ],
-            {
-                cwd: ROOT_DIR,
-                env,
-                stdio: 'inherit',
-                shell: false,
-            },
+        const cypressArgs = isOpenMode
+            ? [cypressCli, 'open', '--e2e', '--config', configPairs.join(',')]
+            : [cypressCli, 'run', '--spec', 'cypress/e2e/qa_blackbox.cy.js', '--config', configPairs.join(',')];
+
+        console.log(
+            isOpenMode
+                ? `[QA Cypress] Opening interactive Cypress GUI against ${baseUrl} (close Cypress window to stop & clean up)...`
+                : `[QA Cypress] Local Laravel server is ready. Running Cypress headless${isVideoMode ? ' (with video)' : ''}...`,
         );
+
+        const cypressRes = spawnSync(process.execPath, cypressArgs, {
+            cwd: ROOT_DIR,
+            env,
+            stdio: 'inherit',
+            shell: false,
+        });
 
         exitCode = cypressRes.status ?? 1;
     } finally {
+        process.removeListener('SIGINT', handleTermination);
+        process.removeListener('SIGTERM', handleTermination);
         killProcessTree(serverProc);
         await new Promise((r) => setTimeout(r, 400));
         cleanupTempDb();

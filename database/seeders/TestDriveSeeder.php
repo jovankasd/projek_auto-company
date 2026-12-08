@@ -27,7 +27,7 @@ class TestDriveSeeder extends Seeder
         }
 
         $mustang = Car::where('slug', 'ford-mustang-gt-2024')->first() ?? $fallbackCar;
-        $bmw = Car::where('slug', 'bmw-m4-competition-2024')->first() ?? $fallbackCar;
+        $porsche = Car::where('slug', 'porsche-911-turbo-s-992-2026')->first() ?? $fallbackCar;
         $alphard = Car::where('slug', 'toyota-alphard-2024')->first() ?? $fallbackCar;
         $tesla = Car::where('slug', 'tesla-model-3-2024')->first() ?? $fallbackCar;
         $raptor = Car::where('slug', 'ford-ranger-raptor-2024')->first() ?? $fallbackCar;
@@ -47,14 +47,14 @@ class TestDriveSeeder extends Seeder
             [
                 'ticket_number' => 'TD-20261115-0002',
                 'customer_id' => $customer->id,
-                'car_id' => $bmw->id,
+                'car_id' => $porsche->id,
                 'sales_id' => $sales->id,
                 'preferred_date' => now()->addDays(2)->setTime(14, 0),
                 'driver_license_id' => '3171012345678902',
                 'pickup_location' => 'Kantor Customer (Kuningan, Jaksel)',
                 'status' => TestDriveStatus::Approved,
                 'approved_at' => now()->subHour(),
-                'sales_notes' => 'Unit BMW M4 telah disiapkan dengan bahan bakar penuh.',
+                'sales_notes' => 'Unit Porsche 911 Turbo S (992) telah disiapkan dengan bahan bakar penuh.',
             ],
             [
                 'ticket_number' => 'TD-20261115-0003',
@@ -97,21 +97,21 @@ class TestDriveSeeder extends Seeder
         $historicalLeads = [
             ['months_ago' => 5, 'day' => 10, 'hour' => 10, 'car' => $mustang, 'status' => TestDriveStatus::Completed, 'location' => 'AUTO COMPANY Showroom Pusat'],
             ['months_ago' => 5, 'day' => 22, 'hour' => 14, 'car' => $alphard, 'status' => TestDriveStatus::Completed, 'location' => 'Rumah Customer (Menteng)'],
-            ['months_ago' => 4, 'day' => 8, 'hour' => 11, 'car' => $bmw, 'status' => TestDriveStatus::Completed, 'location' => 'AUTO COMPANY Showroom Pusat'],
+            ['months_ago' => 4, 'day' => 8, 'hour' => 11, 'car' => $porsche, 'status' => TestDriveStatus::Completed, 'location' => 'AUTO COMPANY Showroom Pusat'],
             ['months_ago' => 4, 'day' => 16, 'hour' => 15, 'car' => $tesla, 'status' => TestDriveStatus::Completed, 'location' => 'SCBD Jakarta Selatan'],
             ['months_ago' => 4, 'day' => 25, 'hour' => 13, 'car' => $raptor, 'status' => TestDriveStatus::Rejected, 'location' => 'AUTO COMPANY Showroom Pusat'],
             ['months_ago' => 3, 'day' => 6, 'hour' => 10, 'car' => $mustang, 'status' => TestDriveStatus::Completed, 'location' => 'AUTO COMPANY Showroom Pusat'],
             ['months_ago' => 3, 'day' => 14, 'hour' => 16, 'car' => $alphard, 'status' => TestDriveStatus::Completed, 'location' => 'Kemang Raya, Jaksel'],
             ['months_ago' => 3, 'day' => 21, 'hour' => 11, 'car' => $tesla, 'status' => TestDriveStatus::Approved, 'location' => 'AUTO COMPANY Showroom Pusat'],
-            ['months_ago' => 2, 'day' => 7, 'hour' => 14, 'car' => $bmw, 'status' => TestDriveStatus::Completed, 'location' => 'AUTO COMPANY Showroom Pusat'],
+            ['months_ago' => 2, 'day' => 7, 'hour' => 14, 'car' => $porsche, 'status' => TestDriveStatus::Completed, 'location' => 'AUTO COMPANY Showroom Pusat'],
             ['months_ago' => 2, 'day' => 18, 'hour' => 10, 'car' => $raptor, 'status' => TestDriveStatus::Completed, 'location' => 'Pantai Indah Kapuk'],
             ['months_ago' => 2, 'day' => 24, 'hour' => 15, 'car' => $mustang, 'status' => TestDriveStatus::Rejected, 'location' => 'AUTO COMPANY Showroom Pusat'],
             ['months_ago' => 1, 'day' => 5, 'hour' => 10, 'car' => $tesla, 'status' => TestDriveStatus::Completed, 'location' => 'AUTO COMPANY Showroom Pusat'],
             ['months_ago' => 1, 'day' => 12, 'hour' => 13, 'car' => $alphard, 'status' => TestDriveStatus::Completed, 'location' => 'Senopati, Jaksel'],
-            ['months_ago' => 1, 'day' => 19, 'hour' => 15, 'car' => $bmw, 'status' => TestDriveStatus::Completed, 'location' => 'AUTO COMPANY Showroom Pusat'],
+            ['months_ago' => 1, 'day' => 19, 'hour' => 15, 'car' => $porsche, 'status' => TestDriveStatus::Completed, 'location' => 'AUTO COMPANY Showroom Pusat'],
             ['months_ago' => 1, 'day' => 26, 'hour' => 11, 'car' => $mustang, 'status' => TestDriveStatus::Approved, 'location' => 'AUTO COMPANY Showroom Pusat'],
             ['months_ago' => 0, 'day' => -2, 'hour' => 10, 'car' => $mustang, 'status' => TestDriveStatus::Requested, 'location' => 'AUTO COMPANY Showroom Pusat'],
-            ['months_ago' => 0, 'day' => -1, 'hour' => 13, 'car' => $bmw, 'status' => TestDriveStatus::Requested, 'location' => 'Kantor Customer (Sudirman)'],
+            ['months_ago' => 0, 'day' => -1, 'hour' => 13, 'car' => $porsche, 'status' => TestDriveStatus::Requested, 'location' => 'Kantor Customer (Sudirman)'],
             ['months_ago' => 0, 'day' => 0, 'hour' => 11, 'car' => $raptor, 'status' => TestDriveStatus::Requested, 'location' => 'AUTO COMPANY Showroom Pusat'],
             ['months_ago' => 0, 'day' => 1, 'hour' => 14, 'car' => $tesla, 'status' => TestDriveStatus::Approved, 'location' => 'AUTO COMPANY Showroom Pusat'],
             ['months_ago' => 0, 'day' => 2, 'hour' => 16, 'car' => $alphard, 'status' => TestDriveStatus::Requested, 'location' => 'Pondok Indah, Jaksel'],

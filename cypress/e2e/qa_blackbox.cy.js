@@ -1,9 +1,17 @@
 /**
- * Black-Box E2E QA Automation Suite — 6 Test Case (Equivalence Partitioning & Boundary Value Analysis)
+ * Black-Box E2E QA Automation Suite — 7 Test Case (Equivalence Partitioning & Boundary Value Analysis)
  * Penanggung Jawab: Jovanka Surya Dilla (231011402318)
  * Target: Dealer Pro (AUTO COMPANY) — Laravel 11 Web Application
  * Tools: Cypress E2E (Headless Electron, 1366x900)
  */
+
+const PACE = {
+    typeFast: 0,
+    typeFocus: 10,
+    settle: 250,
+    view: 550,
+    focus: 750,
+};
 
 function futureDateISO(daysAhead = 2) {
     const target = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000);
@@ -21,12 +29,16 @@ function stubExternalFonts() {
     });
 }
 
+function fillField(selector, value, delay = PACE.typeFast) {
+    return cy.get(selector).clear().type(String(value), { delay });
+}
+
 function openShowroom() {
     stubExternalFonts();
     cy.visit('/');
     cy.get('#katalog-mobil').should('be.visible');
     cy.window().its('Alpine').should('exist');
-    cy.wait(250);
+    cy.wait(PACE.settle);
 }
 
 describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
@@ -48,15 +60,17 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
         });
 
         cy.document().its('documentElement.innerHTML').should('not.include', 'XYZ Motors');
+        cy.document().its('documentElement.innerHTML').should('not.include', 'BMW M4');
 
         cy.get('#katalog-mobil').scrollIntoView();
+        cy.wait(PACE.settle);
 
         cy.get('#katalog-mobil article:visible').then(($initialCards) => {
             const totalVisible = $initialCards.length;
             expect(totalVisible).to.be.at.least(4);
 
             cy.get('#katalog-mobil [role="tab"]').contains('EV (').click();
-            cy.wait(300);
+            cy.wait(PACE.view);
 
             cy.get('#katalog-mobil [role="tab"]')
                 .contains('EV (')
@@ -69,11 +83,11 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
                 expect($evCards.text()).to.include('Tesla Model 3');
 
                 cy.get('#katalog-mobil').scrollIntoView({ offset: { top: -80, left: 0 } });
-                cy.wait(200);
+                cy.wait(PACE.settle);
                 cy.screenshot('tc-bb-ep-01', { capture: 'viewport', overwrite: true });
 
                 cy.get('#katalog-mobil [role="tab"]').contains('Semua (').click();
-                cy.wait(300);
+                cy.wait(PACE.view);
 
                 cy.get('#katalog-mobil article:visible').should('have.length', totalVisible);
 
@@ -98,20 +112,23 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
 
         cy.get('#tentang-kami button').contains('Jadwalkan Test Drive').scrollIntoView().click();
         cy.get('#test-drive-title').should('be.visible');
+        cy.wait(PACE.settle);
 
         const preferredDate = `${futureDateISO(2)}T10:00`;
-        cy.get('#td_customer_name').clear().type('Jovanka Surya Dilla');
-        cy.get('#td_customer_phone').clear().type('081234567890');
+        fillField('#td_customer_name', 'Jovanka Surya Dilla');
+        fillField('#td_customer_phone', '081234567890');
         cy.get('#td_select_car').select(1);
-        cy.get('#td_preferred_date').clear().type(preferredDate);
-        cy.get('#td_license_id').clear().type('3171012345679999');
-        cy.get('#td_pickup_location').clear().type('Showroom Pusat Dealer Pro');
+        fillField('#td_preferred_date', preferredDate);
+        fillField('#td_license_id', '3171012345679999');
+        fillField('#td_pickup_location', 'Showroom Pusat Dealer Pro');
+        cy.wait(PACE.settle);
 
         cy.get('form[action*="/test-drive"] button[type="submit"]').contains('Kirim Pengajuan').click();
 
         cy.wait('@submitTestDrive').its('response.statusCode').should('eq', 200);
 
         cy.get('#ticket-proof-title').should('be.visible').and('contain.text', 'Reservasi Berhasil Tercatat');
+        cy.wait(PACE.focus);
         cy.get('[x-text="createdTicketNumber"]')
             .should('be.visible')
             .invoke('text')
@@ -126,14 +143,28 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
                     expect(saved.some((item) => item.ticket_number === ticketCode)).to.eq(true);
                 });
 
-                // Verifikasi endpoint PDF resmi (/tiket/{ticket}/pdf)
+                // Verifikasi endpoint PDF resmi (/tiket/{ticket}/pdf) beserta header privasi
                 cy.request({
                     url: `/tiket/${ticketCode}/pdf`,
                     encoding: 'binary',
                 }).then((pdfRes) => {
                     expect(pdfRes.status).to.eq(200);
                     expect(pdfRes.headers['content-type']).to.include('application/pdf');
+                    expect(pdfRes.headers['cache-control']).to.include('no-store');
+                    expect(pdfRes.headers['x-robots-tag']).to.include('noindex');
                     expect(pdfRes.body.slice(0, 4)).to.eq('%PDF');
+                });
+
+                // Verifikasi penolakan parameter tidak valid & fallback 081200000000 pada /find-tickets
+                cy.request({
+                    url: '/find-tickets?phone=123',
+                    failOnStatusCode: false,
+                }).then((badFindRes) => {
+                    expect(badFindRes.status).to.eq(422);
+                });
+                cy.request('/find-tickets?phone=081200000000').then((fallbackRes) => {
+                    expect(fallbackRes.status).to.eq(200);
+                    expect(fallbackRes.body.found).to.eq(false);
                 });
 
                 // Verifikasi pemulihan tiket via /find-tickets berdasarkan nomor HP
@@ -145,11 +176,25 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
                     ).to.eq(true);
                 });
 
-                // Verifikasi halaman cetak E-Ticket resmi (/tiket/{ticket}/bukti) dengan logo dan QR SVG
+                // Verifikasi header privasi & halaman cetak E-Ticket resmi (/tiket/{ticket}/bukti)
+                cy.request(`/tiket/${ticketCode}/bukti`).then((receiptHeadersRes) => {
+                    expect(receiptHeadersRes.status).to.eq(200);
+                    expect(receiptHeadersRes.headers['cache-control']).to.include('no-store');
+                    expect(receiptHeadersRes.headers['x-robots-tag']).to.include('noindex');
+                });
+
                 stubExternalFonts();
                 cy.visit(`/tiket/${ticketCode}/bukti`);
                 cy.contains('Bukti Reservasi Resmi').should('be.visible');
                 cy.contains(ticketCode).should('be.visible');
+
+                // Verifikasi masking PII tamu (HP & nomor SIM disamarkan pada mode publik)
+                cy.get('body')
+                    .should('not.contain.text', '081234567890')
+                    .and('not.contain.text', '3171012345679999')
+                    .and('contain.text', '081*****7890')
+                    .and('contain.text', '317*********9999');
+
                 cy.get('img[src*="images/logo.jpg"]')
                     .should('be.visible')
                     .and(($img) => {
@@ -161,7 +206,7 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
                     .should('have.length.at.least', 1);
                 cy.get(`a[href*="/tiket/${ticketCode}/pdf"]`).should('be.visible');
 
-                cy.wait(250);
+                cy.wait(PACE.focus);
                 cy.screenshot('tc-bb-ep-02', { capture: 'viewport', overwrite: true });
 
                 cy.task('recordResult', {
@@ -170,7 +215,7 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
                     approach: 'Equivalence Partitioning (EP)',
                     type: 'Positif',
                     status: 'Passed',
-                    actual_result: `Pengajuan Test Drive tamu menerbitkan modal E-Ticket Resmi ${ticketCode}, tersimpan di localStorage (dealerpro_saved_tickets), terpulihkan via /find-tickets, mengembalikan PDF valid di /tiket/${ticketCode}/pdf, serta menampilkan logo dealer dan QR <svg> pada /tiket/${ticketCode}/bukti.`,
+                    actual_result: `Pengajuan Test Drive tamu menerbitkan modal E-Ticket Resmi ${ticketCode}, tersimpan di localStorage (dealerpro_saved_tickets), terpulihkan via /find-tickets (sementara phone=123 ditolak 422 dan 081200000000 tidak mengembalikan tiket), mengembalikan PDF valid (%PDF) dengan header no-store & noindex, serta halaman /tiket/${ticketCode}/bukti menampilkan logo, QR <svg>, dan PII ter-masking (081*****7890 & 317*********9999).`,
                     screenshot: 'tc-bb-ep-02.png',
                 });
             });
@@ -182,7 +227,9 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
         cy.intercept('GET', '/track-ticket*').as('trackTicket');
 
         cy.get('#lacak-tiket').scrollIntoView({ offset: { top: -80, left: 0 } });
-        cy.get('#ticket_lookup_input').clear().type('SRV-20261001-0001');
+        cy.wait(PACE.settle);
+        fillField('#ticket_lookup_input', 'SRV-20261001-0001', PACE.typeFocus);
+        cy.wait(250);
         cy.get('#lacak-tiket button[type="submit"]').contains('Cek Status Tiket').click();
 
         cy.wait('@trackTicket').its('response.statusCode').should('eq', 200);
@@ -215,7 +262,7 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
                                 cy.get('#lacak-tiket [x-show="ticketResult"]').scrollIntoView({
                                     offset: { top: -110, left: 0 },
                                 });
-                                cy.wait(250);
+                                cy.wait(PACE.focus);
                                 cy.screenshot('tc-bb-ep-03', { capture: 'viewport', overwrite: true });
 
                                 // Verifikasi halaman detail unit /cars/{slug}
@@ -226,6 +273,7 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
                                 cy.contains('Mustang GT').should('be.visible');
                                 cy.contains('450 HP').should('be.visible');
                                 cy.contains('Rp980.000.000').should('be.visible');
+                                cy.wait(PACE.view);
 
                                 cy.task('recordResult', {
                                     id: 'TC-BB-EP-03',
@@ -249,8 +297,9 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
         cy.contains('Dealer Pro').should('be.visible');
         cy.contains('AUTO COMPANY Portal').should('be.visible');
 
-        cy.get('#email').clear().type('superadmin@xyzmotors.id');
-        cy.get('#password').clear().type('PasswordSalah999');
+        fillField('#email', 'superadmin@xyzmotors.id');
+        fillField('#password', 'PasswordSalah999', PACE.typeFocus);
+        cy.wait(250);
         cy.get('button[type="submit"]').contains('Masuk Portal Staf').click();
 
         cy.url().should('match', /\/logind|\/login/);
@@ -259,7 +308,7 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
             .invoke('text')
             .then((errRaw) => {
                 const errText = errRaw.trim();
-                cy.wait(200);
+                cy.wait(PACE.focus);
                 cy.screenshot('tc-bb-ep-04', { capture: 'viewport', overwrite: true });
 
                 cy.task('recordResult', {
@@ -281,16 +330,17 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
 
         cy.get('#tentang-kami button').contains('Booking Servis').scrollIntoView().click();
         cy.get('#service-booking-title').should('be.visible');
+        cy.wait(PACE.settle);
 
-        cy.get('#srv_customer_name').clear().type('Jovanka Surya Dilla');
-        cy.get('#srv_customer_phone').clear().type('081234567890');
-        cy.get('#srv_plate').clear().type('B 9876 ABC');
-        cy.get('#srv_model').clear().type('Ford Mustang GT');
-        cy.get('#srv_year').clear().type('2024');
-        cy.get('#srv_odometer').clear().type('15000');
+        fillField('#srv_customer_name', 'Jovanka Surya Dilla');
+        fillField('#srv_customer_phone', '081234567890');
+        fillField('#srv_plate', 'B 9876 ABC');
+        fillField('#srv_model', 'Ford Mustang GT');
+        fillField('#srv_year', '2024');
+        fillField('#srv_odometer', '15000');
         cy.get('#srv_type').select('regular');
-        cy.get('#srv_date').clear().type(futureDateISO(2));
-        cy.get('#srv_complaint').clear().type('Pengecekan bunyi mesin dan penggantian oli berkala.');
+        fillField('#srv_date', futureDateISO(2));
+        fillField('#srv_complaint', 'Pengecekan bunyi mesin dan penggantian oli berkala.');
 
         // Uji nilai batas luar jam operasional (21:00 WIB > batas atas 17:00 WIB)
         cy.get('#srv_slot_hour')
@@ -302,6 +352,7 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
             })
             .select('21');
 
+        cy.wait(PACE.settle);
         cy.get('form[action*="/service-booking"] button[type="submit"]').contains('Konfirmasi Booking').click();
 
         cy.wait('@submitServiceInvalidHour').its('response.statusCode').should('eq', 422);
@@ -322,7 +373,7 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
                 const toastText = toastTextRaw.trim();
                 cy.get('#ticket-proof-title').should('not.be.visible');
 
-                cy.wait(300);
+                cy.wait(PACE.focus);
                 cy.screenshot('tc-bb-bva-01', { capture: 'viewport', overwrite: true });
 
                 cy.task('recordResult', {
@@ -346,17 +397,18 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
         // Bagian A: Batas bawah - 1 pada complaint_notes (9 karakter < minimal 10 karakter)
         cy.get('#tentang-kami button').contains('Booking Servis').scrollIntoView().click();
         cy.get('#service-booking-title').should('be.visible');
+        cy.wait(PACE.settle);
 
-        cy.get('#srv_customer_name').clear().type('Jovanka Surya Dilla');
-        cy.get('#srv_customer_phone').clear().type('081234567890');
-        cy.get('#srv_plate').clear().type('B 5432 DEF');
-        cy.get('#srv_model').clear().type('Toyota Alphard');
-        cy.get('#srv_year').clear().type('2024');
-        cy.get('#srv_odometer').clear().type('12000');
+        fillField('#srv_customer_name', 'Jovanka Surya Dilla');
+        fillField('#srv_customer_phone', '081234567890');
+        fillField('#srv_plate', 'B 5432 DEF');
+        fillField('#srv_model', 'Toyota Alphard');
+        fillField('#srv_year', '2024');
+        fillField('#srv_odometer', '12000');
         cy.get('#srv_type').select('regular');
-        cy.get('#srv_date').clear().type(futureDateISO(2));
+        fillField('#srv_date', futureDateISO(2));
         cy.get('#srv_slot_hour').select('10');
-        cy.get('#srv_complaint').clear().type('Oli bocor'); // 9 karakter (min - 1)
+        fillField('#srv_complaint', 'Oli bocor', PACE.typeFocus); // 9 karakter (min - 1)
 
         // Verifikasi atribut batas bawah HTML5 minlength="10" (input 9 karakter = min - 1), lalu uji penolakan backend HTTP 422
         cy.get('#srv_complaint')
@@ -366,6 +418,7 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
             })
             .invoke('removeAttr', 'minlength');
 
+        cy.wait(250);
         cy.get('form[action*="/service-booking"] button[type="submit"]').contains('Konfirmasi Booking').click();
 
         cy.wait('@submitShortComplaint').its('response.statusCode').should('eq', 422);
@@ -373,13 +426,16 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
             .contains('Catatan keluhan minimal 10 karakter.')
             .should('be.visible');
         cy.get('#ticket-proof-title').should('not.be.visible');
+        cy.wait(PACE.view);
 
         // Tutup modal lalu uji pencarian tiket tidak terdaftar pada #lacak-tiket
         cy.get('[aria-labelledby="service-booking-title"] button[aria-label="Tutup modal"]').click();
         cy.get('#service-booking-title').should('not.be.visible');
+        cy.wait(PACE.settle);
 
         cy.get('#lacak-tiket').scrollIntoView({ offset: { top: -110, left: 0 } });
-        cy.get('#ticket_lookup_input').clear().type('SRV-99991231-9999');
+        fillField('#ticket_lookup_input', 'SRV-99991231-9999', PACE.typeFocus);
+        cy.wait(250);
         cy.get('#lacak-tiket button[type="submit"]').contains('Cek Status Tiket').click();
 
         cy.wait('@trackMissingTicket').its('response.statusCode').should('eq', 404);
@@ -393,7 +449,7 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
                 cy.get('#lacak-tiket [x-text="ticketResult?.ticket_number"]').should('not.be.visible');
 
                 cy.get('#lacak-tiket').scrollIntoView({ offset: { top: -100, left: 0 } });
-                cy.wait(250);
+                cy.wait(PACE.focus);
                 cy.screenshot('tc-bb-bva-02', { capture: 'viewport', overwrite: true });
 
                 cy.task('recordResult', {
@@ -406,5 +462,76 @@ describe('Black-Box QA Suite — Dealer Pro (AUTO COMPANY)', () => {
                     screenshot: 'tc-bb-bva-02.png',
                 });
             });
+    });
+
+    it('TC-BB-EP-05 [Positif] Equivalence Partitioning katalog dan detail Porsche 911 Turbo S (992) serta halaman error kustom 404 Dealer Pro', () => {
+        openShowroom();
+
+        cy.get('#katalog-mobil').scrollIntoView();
+        cy.get('#katalog-mobil article:visible')
+            .contains('911 Turbo S (992)')
+            .closest('article')
+            .within(() => {
+                cy.contains('Porsche').should('be.visible');
+                cy.get('img')
+                    .should('be.visible')
+                    .and(($img) => {
+                        expect($img[0].complete).to.eq(true);
+                        expect($img[0].naturalWidth).to.be.greaterThan(0);
+                    });
+            });
+        cy.wait(PACE.view);
+
+        stubExternalFonts();
+        cy.visit('/cars/porsche-911-turbo-s-992-2026');
+        cy.url().should('include', '/cars/porsche-911-turbo-s-992-2026');
+        cy.contains('Porsche').should('be.visible');
+        cy.contains('911 Turbo S (992)').should('be.visible');
+        cy.contains('650 HP').should('be.visible');
+        cy.contains('Rp8.500.000.000').should('be.visible');
+        cy.get('main section img')
+            .first()
+            .should('be.visible')
+            .and(($img) => {
+                expect($img[0].complete).to.eq(true);
+                expect($img[0].naturalWidth).to.be.greaterThan(0);
+            });
+        cy.wait(PACE.focus);
+
+        cy.request({
+            url: '/halaman-tidak-ditemukan-404',
+            failOnStatusCode: false,
+        }).then((notFoundRes) => {
+            expect(notFoundRes.status).to.eq(404);
+            expect(notFoundRes.body).to.include('Halaman Tidak Ditemukan');
+            expect(notFoundRes.body).to.include('Dealer Pro');
+            expect(notFoundRes.body).to.not.include('Stack trace');
+            expect(notFoundRes.body).to.not.include('Whoops');
+            expect(notFoundRes.body).to.not.include('Symfony\\Component');
+        });
+
+        stubExternalFonts();
+        cy.visit('/halaman-tidak-ditemukan-404', { failOnStatusCode: false });
+        cy.contains('Error 404').should('be.visible');
+        cy.contains('Halaman Tidak Ditemukan').should('be.visible');
+        cy.contains('Kembali ke Showroom').should('be.visible');
+        cy.get('img[src*="images/logo.jpg"]')
+            .should('be.visible')
+            .and(($img) => {
+                expect($img[0].naturalWidth).to.be.greaterThan(0);
+            });
+
+        cy.wait(PACE.focus);
+        cy.screenshot('tc-bb-ep-05', { capture: 'viewport', overwrite: true });
+
+        cy.task('recordResult', {
+            id: 'TC-BB-EP-05',
+            method: 'Black-Box',
+            approach: 'Equivalence Partitioning (EP)',
+            type: 'Positif',
+            status: 'Passed',
+            actual_result: 'Unit Porsche 911 Turbo S (992) tampil di katalog dengan gambar valid (naturalWidth > 0), halaman detail /cars/porsche-911-turbo-s-992-2026 memuat 650 HP dan harga Rp8.500.000.000, serta rute /halaman-tidak-ditemukan-404 mengembalikan status 404 bermerek Dealer Pro berbahasa Indonesia tanpa stack trace.',
+            screenshot: 'tc-bb-ep-05.png',
+        });
     });
 });

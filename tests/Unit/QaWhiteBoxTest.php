@@ -4,19 +4,22 @@ use App\Enums\CarCategory;
 use App\Enums\ServiceStatus;
 use App\Enums\TestDriveStatus;
 use App\Enums\UserRole;
+use App\Http\Requests\StoreServiceBookingRequest;
 use App\Models\Car;
 use App\Models\Service;
 use App\Models\Setting;
 use App\Models\TestDrive;
 use App\Models\User;
+use App\Policies\ServicePolicy;
 use App\Services\BookingSlotValidator;
 use App\Services\CarSlugGenerator;
 use App\Services\QrSvgGenerator;
 use App\Services\TicketNumberGenerator;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /**
- * White-Box QA Suite — 6 Test Case (Basis Path / CFG & Branch Coverage)
+ * White-Box QA Suite — 7 Test Case (Basis Path / CFG & Branch Coverage)
  * Penanggung Jawab: Raden Arya Aditya Rahmad (231011401109)
  */
 test('TC-WB-CFG-01 [Positif] Basis Path BookingSlotValidator::getRemainingQuota dan isSlotAvailable', function () {
@@ -84,8 +87,8 @@ test('TC-WB-CFG-02 [Positif] Basis Path TicketNumberGenerator::generateWithPrefi
         'ticket_number' => $firstServiceTicket,
         'customer_id' => $customer->id,
         'vehicle_plate_number' => 'B 2001 WB',
-        'vehicle_model' => 'BMW M4 Competition',
-        'vehicle_year' => 2024,
+        'vehicle_model' => 'Porsche 911 Turbo S (992)',
+        'vehicle_year' => 2026,
         'odometer_km' => 8000,
         'service_type' => 'regular',
         'service_date' => Carbon::tomorrow(),
@@ -323,4 +326,144 @@ test('TC-WB-BC-03 [Positif] Branch Coverage QrSvgGenerator::svg untuk versi QR 1
     $dataUri = QrSvgGenerator::dataUri('https://dealerpro.autocompany.id/tiket/SRV-20261124-0001/bukti', 128);
     expect($dataUri)->toStartWith('data:image/svg+xml;base64,')
         ->and(base64_decode(substr($dataUri, strlen('data:image/svg+xml;base64,')), true))->toContain('<svg ');
+});
+
+test('TC-WB-BC-04 [Negatif] Branch Coverage ServicePolicy view dan cancel, memoisasi Setting::get/set, serta batas slot jam lampau', function () {
+    $policy = app(ServicePolicy::class);
+
+    $superAdmin = User::factory()->create(['role' => UserRole::SuperAdmin, 'is_active' => true]);
+    $owner = User::factory()->create(['role' => UserRole::Owner, 'is_active' => true]);
+    $sales = User::factory()->create(['role' => UserRole::Sales, 'is_active' => true]);
+    $mechA = User::factory()->create(['role' => UserRole::Mekanik, 'is_active' => true]);
+    $mechB = User::factory()->create(['role' => UserRole::Mekanik, 'is_active' => true]);
+    $customerOwner = User::factory()->create(['role' => UserRole::Customer, 'is_active' => true]);
+    $customerOther = User::factory()->create(['role' => UserRole::Customer, 'is_active' => true]);
+
+    $assignedPending = Service::create([
+        'ticket_number' => 'SRV-WB-POL01',
+        'customer_id' => $customerOwner->id,
+        'assigned_mechanic_id' => $mechA->id,
+        'vehicle_plate_number' => 'B 9111 WB',
+        'vehicle_model' => 'Porsche 911 Turbo S (992)',
+        'vehicle_year' => 2026,
+        'odometer_km' => 2500,
+        'service_type' => 'regular',
+        'service_date' => Carbon::tomorrow()->setTime(10, 0),
+        'slot_hour' => 10,
+        'complaint_notes' => 'Inspeksi rem keramik PCCB dan pengecekan rutin.',
+        'status' => ServiceStatus::Pending,
+        'total_cost' => 0,
+    ]);
+
+    $unassignedConfirmed = Service::create([
+        'ticket_number' => 'SRV-WB-POL02',
+        'customer_id' => $customerOwner->id,
+        'assigned_mechanic_id' => null,
+        'vehicle_plate_number' => 'B 9112 WB',
+        'vehicle_model' => 'Ford Mustang GT',
+        'vehicle_year' => 2024,
+        'odometer_km' => 4500,
+        'service_type' => 'inspection',
+        'service_date' => Carbon::tomorrow()->setTime(11, 0),
+        'slot_hour' => 11,
+        'complaint_notes' => 'Pemeriksaan kaki-kaki sebelum perjalanan jauh.',
+        'status' => ServiceStatus::Confirmed,
+        'total_cost' => 0,
+    ]);
+
+    $inProgressService = Service::create([
+        'ticket_number' => 'SRV-WB-POL03',
+        'customer_id' => $customerOwner->id,
+        'assigned_mechanic_id' => $mechA->id,
+        'vehicle_plate_number' => 'B 9113 WB',
+        'vehicle_model' => 'Toyota Alphard',
+        'vehicle_year' => 2024,
+        'odometer_km' => 12000,
+        'service_type' => 'major',
+        'service_date' => Carbon::tomorrow()->setTime(13, 0),
+        'slot_hour' => 13,
+        'complaint_notes' => 'Servis besar berkala dan penggantian pelumas.',
+        'status' => ServiceStatus::InProgress,
+        'total_cost' => 0,
+    ]);
+
+    // 1. Cabang ServicePolicy::view()
+    expect($policy->view($superAdmin, $assignedPending))->toBeTrue()
+        ->and($policy->view($owner, $assignedPending))->toBeTrue()
+        ->and($policy->view($mechA, $assignedPending))->toBeTrue()
+        ->and($policy->view($mechB, $unassignedConfirmed))->toBeTrue()
+        ->and($policy->view($mechB, $assignedPending))->toBeFalse()
+        ->and($policy->view($customerOwner, $assignedPending))->toBeTrue()
+        ->and($policy->view($customerOther, $assignedPending))->toBeFalse();
+
+    // 2. Cabang ServicePolicy::cancel()
+    expect($policy->cancel($superAdmin, $assignedPending))->toBeTrue()
+        ->and($policy->cancel($superAdmin, $unassignedConfirmed))->toBeTrue()
+        ->and($policy->cancel($superAdmin, $inProgressService))->toBeFalse()
+        ->and($policy->cancel($customerOwner, $assignedPending))->toBeTrue()
+        ->and($policy->cancel($customerOwner, $unassignedConfirmed))->toBeFalse()
+        ->and($policy->cancel($mechA, $assignedPending))->toBeFalse()
+        ->and($policy->cancel($sales, $assignedPending))->toBeFalse();
+
+    // 3. Cabang memoisasi statis Setting::get() & invalidasi saat Setting::set()
+    Setting::set('qa.memo_limit', 5, 'booking', 'integer');
+    expect(Setting::get('qa.memo_limit'))->toBe(5);
+
+    Setting::set('qa.memo_limit', 9, 'booking', 'integer');
+    expect(Setting::get('qa.memo_limit'))->toBe(9);
+
+    Setting::set('qa.memo_flag', true, 'general', 'boolean');
+    Setting::set('qa.memo_json', ['tier' => 'enterprise'], 'general', 'json');
+    expect(Setting::get('qa.memo_flag'))->toBeTrue()
+        ->and(Setting::get('qa.memo_json'))->toBe(['tier' => 'enterprise'])
+        ->and(Setting::get('qa.nonexistent_key', 'fallback'))->toBe('fallback');
+
+    // Guard minimal 1 pada BookingSlotValidator::getMaxPerSlot()
+    Setting::set('booking.max_per_slot', 0, 'booking', 'integer');
+    expect(app(BookingSlotValidator::class)->getMaxPerSlot())->toBe(1);
+
+    // 4. Cabang batas slot jam lampau hari ini pada StoreServiceBookingRequest
+    Setting::set('booking.open_hour', 8, 'booking', 'integer');
+    Setting::set('booking.close_hour', 17, 'booking', 'integer');
+    Carbon::setTestNow(Carbon::today()->setTime(15, 30));
+
+    try {
+        $pastSlotPayload = [
+            'vehicle_plate_number' => 'B 8008 WB',
+            'vehicle_model' => 'Porsche 911 Turbo S (992)',
+            'vehicle_year' => 2026,
+            'odometer_km' => 1500,
+            'service_type' => 'regular',
+            'service_date' => Carbon::today()->setTime(23, 59)->format('Y-m-d H:i:s'),
+            'slot_hour' => 8,
+            'complaint_notes' => 'Pengujian penolakan slot jam lampau di hari ini.',
+        ];
+
+        $pastRequest = StoreServiceBookingRequest::create('/service-booking', 'POST', $pastSlotPayload)
+            ->setContainer(app())
+            ->setRedirector(app('redirect'));
+
+        $caughtPastSlot = false;
+        try {
+            $pastRequest->validateResolved();
+        } catch (ValidationException $e) {
+            $caughtPastSlot = array_key_exists('service_date', $e->errors());
+        }
+        expect($caughtPastSlot)->toBeTrue();
+
+        $futureSlotPayload = array_merge($pastSlotPayload, [
+            'slot_hour' => 16,
+            'service_date' => Carbon::today()->toDateString(),
+        ]);
+
+        $futureRequest = StoreServiceBookingRequest::create('/service-booking', 'POST', $futureSlotPayload)
+            ->setContainer(app())
+            ->setRedirector(app('redirect'));
+
+        $futureRequest->validateResolved();
+        expect($futureRequest->validated()['service_date'])
+            ->toBe(Carbon::today()->setTime(16, 0)->format('Y-m-d H:i:s'));
+    } finally {
+        Carbon::setTestNow();
+    }
 });

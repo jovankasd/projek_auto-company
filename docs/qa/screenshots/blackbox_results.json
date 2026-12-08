@@ -14,7 +14,7 @@
     "approach": "Equivalence Partitioning (EP)",
     "type": "Positif",
     "status": "Passed",
-    "actual_result": "Pengajuan Test Drive tamu menerbitkan modal E-Ticket Resmi TD-20261129-0119, tersimpan di localStorage (dealerpro_saved_tickets), terpulihkan via /find-tickets, mengembalikan PDF valid di /tiket/TD-20261129-0119/pdf, serta menampilkan logo dealer dan QR <svg> pada /tiket/TD-20261129-0119/bukti.",
+    "actual_result": "Pengajuan Test Drive tamu menerbitkan modal E-Ticket Resmi TD-20261129-0119, tersimpan di localStorage (dealerpro_saved_tickets), terpulihkan via /find-tickets (sementara phone=123 ditolak 422 dan 081200000000 tidak mengembalikan tiket), mengembalikan PDF valid (%PDF) dengan header no-store & noindex, serta halaman /tiket/TD-20261129-0119/bukti menampilkan logo, QR <svg>, dan PII ter-masking (081*****7890 & 317*********9999).",
     "screenshot": "tc-bb-ep-02.png"
   },
   {
@@ -52,5 +52,14 @@
     "status": "Passed",
     "actual_result": "Input keluhan 9 karakter ('Oli bocor') ditolak validasi klien minlength=10 dan backend HTTP 422 ('Catatan keluhan minimal 10 karakter.'). Pencarian tiket fiktif SRV-99991231-9999 ditolak HTTP 404 dengan pesan 'Nomor tiket tidak ditemukan. Pastikan format nomor tiket benar (contoh: SRV-20261115-0001 atau TD-20261115-0001).'.",
     "screenshot": "tc-bb-bva-02.png"
+  },
+  {
+    "id": "TC-BB-EP-05",
+    "method": "Black-Box",
+    "approach": "Equivalence Partitioning (EP)",
+    "type": "Positif",
+    "status": "Passed",
+    "actual_result": "Unit Porsche 911 Turbo S (992) tampil di katalog dengan gambar valid (naturalWidth > 0), halaman detail /cars/porsche-911-turbo-s-992-2026 memuat 650 HP dan harga Rp8.500.000.000, serta rute /halaman-tidak-ditemukan-404 mengembalikan status 404 bermerek Dealer Pro berbahasa Indonesia tanpa stack trace.",
+    "screenshot": "tc-bb-ep-05.png"
   }
 ]
