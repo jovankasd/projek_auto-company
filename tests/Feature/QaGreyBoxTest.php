@@ -5,7 +5,9 @@ use App\Enums\DiscountType;
 use App\Enums\ServiceItemType;
 use App\Enums\ServiceStatus;
 use App\Enums\SparePartCategory;
+use App\Enums\TestDriveStatus;
 use App\Enums\UserRole;
+use App\Http\Controllers\HomeController;
 use App\Models\Car;
 use App\Models\Promo;
 use App\Models\Service;
@@ -23,7 +25,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * Grey-Box QA Suite — 6 Test Case (Matrix Testing & Database/API Integrity)
+ * Grey-Box QA Suite — 8 Test Case (Matrix Testing & Database/API Integrity)
  * Penanggung Jawab: Hazrul Adi Mulya (231011402130)
  */
 test('TC-GB-MX-01 [Negatif] Matrix RBAC 4 peran dealer, isolasi foto SIM di disk privat, dan penolakan Sales pada spare-parts', function () {
@@ -221,8 +223,8 @@ test('TC-GB-DB-01 [Positif] Integritas API dan DB pada add-item serta remove-ite
         'customer_id' => $customer->id,
         'assigned_mechanic_id' => $teknisi->id,
         'vehicle_plate_number' => 'B 7788 GB',
-        'vehicle_model' => 'BMW M4 Competition',
-        'vehicle_year' => 2024,
+        'vehicle_model' => 'Porsche 911 Turbo S (992)',
+        'vehicle_year' => 2026,
         'odometer_km' => 15000,
         'service_type' => 'regular',
         'service_date' => Carbon::tomorrow()->setTime(10, 0),
@@ -308,15 +310,15 @@ test('TC-GB-DB-02 [Positif] Integritas DB normalisasi plat, notifikasi Kepala Ca
 
     // 3. Walk-in test drive booking oleh staf login dengan promo_code menaikkan used_count di DB
     $car = Car::create([
-        'slug' => 'bmw-m4-walkin-gb',
-        'brand' => 'BMW',
-        'model_name' => 'M4 Competition',
-        'year' => 2024,
+        'slug' => 'porsche-911-walkin-gb',
+        'brand' => 'Porsche',
+        'model_name' => '911 Turbo S (992)',
+        'year' => 2026,
         'category' => CarCategory::Sports,
-        'color_name' => 'Brooklyn Grey',
-        'color_hex' => '#6E6E6E',
-        'price' => 2100000000,
-        'engine_specs' => ['power' => '510 HP'],
+        'color_name' => 'Agate Grey Metallic',
+        'color_hex' => '#525252',
+        'price' => 8500000000,
+        'engine_specs' => ['power' => '650 HP'],
         'is_available' => true,
         'sort_order' => 1,
     ]);
@@ -425,5 +427,194 @@ test('TC-GB-DB-03 [Positif] Integritas DB view_count, invalidasi cache showroom_
         $this->get('/media/licenses/private-sim.png')->assertNotFound();
     } finally {
         File::delete($probeFile);
+    }
+});
+
+test('TC-GB-MX-04 [Negatif] Matrix IDOR horizontal mekanik, pemulihan stok batal Confirmed, dan re-booking slot pasca pembatalan', function () {
+    $kepalaCabang = User::factory()->create(['role' => UserRole::SuperAdmin, 'is_active' => true, 'email_verified_at' => now()]);
+    $mekanikA = User::factory()->create(['role' => UserRole::Mekanik, 'is_active' => true, 'email_verified_at' => now()]);
+    $mekanikB = User::factory()->create(['role' => UserRole::Mekanik, 'is_active' => true, 'email_verified_at' => now()]);
+    $customer = User::factory()->create(['role' => UserRole::Customer]);
+
+    $sparePart = SparePart::create([
+        'slug' => 'brake-pad-pccb-gb-mx04',
+        'name' => 'Brake Pad PCCB OEM',
+        'part_number' => 'BRK-GB-MX04',
+        'brand' => 'Brembo',
+        'category' => SparePartCategory::Brake,
+        'price' => 950000,
+        'stock_quantity' => 10,
+        'min_stock_alert' => 2,
+        'is_available' => true,
+    ]);
+
+    $bookingDate = Carbon::now()->addDays(2)->toDateString();
+    $service = Service::create([
+        'ticket_number' => 'SRV-GB-MX04',
+        'customer_id' => $customer->id,
+        'assigned_mechanic_id' => $mekanikA->id,
+        'vehicle_plate_number' => 'B 9110 PRO',
+        'vehicle_model' => 'Porsche 911 Turbo S (992)',
+        'vehicle_year' => 2026,
+        'odometer_km' => 4200,
+        'service_type' => 'regular',
+        'service_date' => $bookingDate.' 10:00:00',
+        'slot_hour' => 10,
+        'complaint_notes' => 'Inspeksi kampas rem keramik dan kalibrasi suspensi.',
+        'status' => ServiceStatus::Confirmed,
+        'total_cost' => 0,
+    ]);
+
+    // 1. Mekanik B ditolak 403 saat mencoba melihat atau mengubah Work Order milik Mekanik A
+    $this->actingAs($mekanikB)->get(route('services.show', $service))->assertForbidden();
+    $this->actingAs($mekanikB)->get(route('services.track', $service))->assertForbidden();
+    $this->actingAs($mekanikB)->getJson(route('services.status-stream', $service))->assertForbidden();
+    $this->actingAs($mekanikB)->patchJson(route('services.update-status', $service), [
+        'status' => ServiceStatus::InProgress->value,
+    ])->assertForbidden();
+    $this->actingAs($mekanikB)->postJson(route('services.add-item', $service), [
+        'item_type' => ServiceItemType::Part->value,
+        'name' => $sparePart->name,
+        'part_number' => $sparePart->part_number,
+        'quantity' => 1,
+        'unit_price' => 950000,
+    ])->assertForbidden();
+
+    // 2. Mekanik A (pemilik sah) menambah 3 unit suku cadang -> stok turun dari 10 ke 7
+    $this->actingAs($mekanikA)->get(route('services.show', $service))->assertOk();
+    $this->actingAs($mekanikA)->postJson(route('services.add-item', $service), [
+        'item_type' => ServiceItemType::Part->value,
+        'name' => $sparePart->name,
+        'part_number' => $sparePart->part_number,
+        'quantity' => 3,
+        'unit_price' => 950000,
+    ])->assertOk();
+    expect($sparePart->fresh()->stock_quantity)->toBe(7);
+
+    // 3. Pembatalan oleh Kepala Cabang pada status Confirmed mengembalikan stok gudang ke 10
+    $this->actingAs($kepalaCabang)->patchJson(route('services.cancel', $service), [
+        'cancellation_reason' => 'Pemohon menjadwalkan ulang kedatangan.',
+    ])->assertOk();
+
+    expect($service->fresh()->status)->toBe(ServiceStatus::Cancelled)
+        ->and($sparePart->fresh()->stock_quantity)->toBe(10);
+
+    // 4. Re-booking dengan plat, tanggal, dan jam identik berhasil 200 tanpa bentrok constraint
+    $rebook = $this->postJson(route('service-booking.store'), [
+        'customer_name' => 'Pemesan Ulang',
+        'customer_phone' => '081266667777',
+        'vehicle_plate_number' => 'B 9110 PRO',
+        'vehicle_model' => 'Porsche 911 Turbo S (992)',
+        'vehicle_year' => 2026,
+        'odometer_km' => 4200,
+        'service_type' => 'regular',
+        'service_date' => $bookingDate,
+        'slot_hour' => 10,
+        'complaint_notes' => 'Pemesanan ulang di jam dan plat yang baru dibatalkan.',
+    ]);
+
+    $rebook->assertOk();
+    expect(Service::where('vehicle_plate_number', 'B 9110 PRO')->count())->toBe(2);
+});
+
+test('TC-GB-DB-04 [Negatif] Integritas privasi E-Ticket HTML/PDF (masking PII & header no-store), keamanan /find-tickets, dan hardening /media/{path}', function () {
+    $car = Car::create([
+        'slug' => 'porsche-911-privacy-gb04',
+        'brand' => 'Porsche',
+        'model_name' => '911 Turbo S (992)',
+        'year' => 2026,
+        'category' => CarCategory::Sports,
+        'color_name' => 'Agate Grey Metallic',
+        'color_hex' => '#525252',
+        'price' => 8500000000,
+        'engine_specs' => ['power' => '650 HP'],
+        'is_available' => true,
+        'sort_order' => 1,
+    ]);
+
+    $guestCustomer = User::factory()->create([
+        'name' => 'Raka Privat',
+        'phone_number' => '081277665544',
+        'role' => UserRole::Customer,
+        'is_active' => false,
+    ]);
+
+    $testDrive = TestDrive::create([
+        'customer_id' => $guestCustomer->id,
+        'car_id' => $car->id,
+        'preferred_date' => Carbon::now()->addDays(2)->setTime(10, 0),
+        'driver_license_id' => '3171019988776655',
+        'status' => TestDriveStatus::Requested,
+    ]);
+
+    $ticket = (string) $testDrive->ticket_number;
+
+    // 1. Guest pada /tiket/{ticket}/bukti melihat nomor HP & SIM ter-masking + header no-store & noindex
+    $guestReceipt = $this->get(route('ticket.receipt', ['ticket' => $ticket]));
+    $guestReceipt->assertOk()
+        ->assertDontSee('081277665544')
+        ->assertDontSee('3171019988776655')
+        ->assertSee('081*****5544')
+        ->assertSee('317*********6655');
+    expect((string) $guestReceipt->headers->get('Cache-Control'))
+        ->toContain('private')
+        ->toContain('no-store');
+    expect((string) $guestReceipt->headers->get('X-Robots-Tag'))->toContain('noindex, nofollow');
+
+    // 2. Guest pada /tiket/{ticket}/pdf menerima PDF valid + header no-store & noindex
+    $guestPdf = $this->get(route('ticket.pdf', ['ticket' => $ticket]));
+    $guestPdf->assertOk();
+    expect((string) $guestPdf->headers->get('Content-Type'))->toContain('application/pdf');
+    expect((string) $guestPdf->headers->get('Cache-Control'))->toContain('no-store');
+    expect((string) $guestPdf->headers->get('X-Robots-Tag'))->toContain('noindex, nofollow');
+
+    // 3. Staf terotorisasi tetap melihat nomor HP & SIM utuh di halaman bukti
+    $kepalaCabang = User::factory()->create(['role' => UserRole::SuperAdmin, 'is_active' => true]);
+    $this->actingAs($kepalaCabang)->get(route('ticket.receipt', ['ticket' => $ticket]))
+        ->assertOk()
+        ->assertSee('081277665544')
+        ->assertSee('3171019988776655');
+
+    // 4. Pengetatan /find-tickets: tolak digit < 8 (422), fallback 081200000000, & wildcard suffix
+    $this->getJson(route('ticket.find', ['phone' => '123']))->assertStatus(422);
+    $this->getJson(route('ticket.find', ['phone' => '081200000000']))
+        ->assertOk()
+        ->assertJsonPath('found', false);
+    $this->getJson(route('ticket.find', ['phone' => '77665544']))
+        ->assertOk()
+        ->assertJsonPath('found', false);
+    $this->getJson(route('ticket.find', ['phone' => '081277665544']))
+        ->assertOk()
+        ->assertJsonPath('found', true)
+        ->assertJsonFragment(['ticket_number' => $ticket]);
+
+    // 5. Hardening header /media/{path}: nosniff, CSP sandbox untuk SVG, dan blokir .html (404)
+    $mediaDir = storage_path('app/public/cars');
+    File::ensureDirectoryExists($mediaDir);
+    $svgProbe = $mediaDir.DIRECTORY_SEPARATOR.'qa-gb04-probe.svg';
+    $pngProbe = $mediaDir.DIRECTORY_SEPARATOR.'qa-gb04-probe.png';
+    $htmlProbe = $mediaDir.DIRECTORY_SEPARATOR.'qa-gb04-probe.html';
+
+    File::put($svgProbe, '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"></svg>');
+    File::put($pngProbe, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='));
+    File::put($htmlProbe, '<html><body>blocked</body></html>');
+
+    try {
+        $svgResp = $this->get('/media/cars/qa-gb04-probe.svg')->assertOk();
+        expect((string) $svgResp->headers->get('X-Content-Type-Options'))->toBe('nosniff')
+            ->and((string) $svgResp->headers->get('Cache-Control'))->toContain('max-age=31536000')
+            ->and((string) $svgResp->headers->get('Content-Security-Policy'))->toContain("object-src 'none'");
+
+        // Verifikasi langsung header CSP 'sandbox' yang disematkan HomeController::servePublicMedia() untuk berkas SVG
+        $directSvgResp = app(HomeController::class)->servePublicMedia('cars/qa-gb04-probe.svg');
+        expect((string) $directSvgResp->headers->get('Content-Security-Policy'))->toBe('sandbox')
+            ->and((string) $directSvgResp->headers->get('X-Content-Type-Options'))->toBe('nosniff');
+
+        $pngResp = $this->get('/media/cars/qa-gb04-probe.png')->assertOk();
+        expect((string) $pngResp->headers->get('X-Content-Type-Options'))->toBe('nosniff');
+
+        $this->get('/media/cars/qa-gb04-probe.html')->assertNotFound();
+    } finally {
+        File::delete([$svgProbe, $pngProbe, $htmlProbe]);
     }
 });

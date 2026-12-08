@@ -4,7 +4,9 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "qa:cypress": "node scripts/run-cypress-qa.mjs"
+        "qa:cypress": "node scripts/run-cypress-qa.mjs",
+        "qa:cypress:open": "node scripts/run-cypress-qa.mjs --open",
+        "qa:cypress:video": "node scripts/run-cypress-qa.mjs --video"
     },
     "devDependencies": {
         "@tailwindcss/forms": "^0.5.11",

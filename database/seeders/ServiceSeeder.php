@@ -61,8 +61,8 @@ class ServiceSeeder extends Seeder
                 'ticket_number' => 'SRV-20261001-0002',
                 'customer_id' => $customer->id,
                 'vehicle_plate_number' => 'B 5678 MTR',
-                'vehicle_model' => 'BMW M4 Competition',
-                'vehicle_year' => 2024,
+                'vehicle_model' => 'Porsche 911 Turbo S (992)',
+                'vehicle_year' => 2026,
                 'odometer_km' => 8400,
                 'service_type' => 'inspection',
                 'service_date' => now()->startOfDay()->addHours(11),
@@ -173,8 +173,8 @@ class ServiceSeeder extends Seeder
                 'ticket_number' => 'SRV-20260925-0007',
                 'customer_id' => $customer->id,
                 'vehicle_plate_number' => 'B 2222 MTR',
-                'vehicle_model' => 'BMW M4 Competition',
-                'vehicle_year' => 2024,
+                'vehicle_model' => 'Porsche 911 Turbo S (992)',
+                'vehicle_year' => 2026,
                 'odometer_km' => 18000,
                 'service_type' => 'regular',
                 'service_date' => now()->subDays(6)->addHours(10),
@@ -185,8 +185,8 @@ class ServiceSeeder extends Seeder
                 'started_at' => now()->subDays(6)->addHours(10),
                 'completed_at' => now()->subDays(6)->addHours(13),
                 'items' => [
-                    ['item_type' => ServiceItemType::Part, 'name' => 'Brake Pad Front Set M-Sport', 'quantity' => 1, 'unit_price' => 3200000],
-                    ['item_type' => ServiceItemType::Part, 'name' => 'Brake Pad Rear Set M-Sport', 'quantity' => 1, 'unit_price' => 2600000],
+                    ['item_type' => ServiceItemType::Part, 'name' => 'Brake Pad Front Set PCCB', 'quantity' => 1, 'unit_price' => 3200000],
+                    ['item_type' => ServiceItemType::Part, 'name' => 'Brake Pad Rear Set PCCB', 'quantity' => 1, 'unit_price' => 2600000],
                     ['item_type' => ServiceItemType::Labor, 'name' => 'Jasa Ganti Kanvas Rem + Bleeding', 'quantity' => 1, 'unit_price' => 600000],
                 ],
                 'logs' => [
@@ -284,7 +284,7 @@ class ServiceSeeder extends Seeder
     {
         $vehicles = [
             ['model' => 'Ford Mustang GT', 'year' => 2024, 'part' => 'Brake Pad Set', 'part_price' => 2500000],
-            ['model' => 'BMW M4 Competition', 'year' => 2024, 'part' => 'Air Filter', 'part_price' => 850000],
+            ['model' => 'Porsche 911 Turbo S (992)', 'year' => 2026, 'part' => 'Air Filter', 'part_price' => 850000],
             ['model' => 'Toyota Alphard', 'year' => 2024, 'part' => 'Oil Filter', 'part_price' => 150000],
             ['model' => 'Tesla Model 3', 'year' => 2024, 'part' => 'Cabin Air Filter', 'part_price' => 600000],
             ['model' => 'Ford Ranger Raptor', 'year' => 2024, 'part' => 'Shock Absorber Front', 'part_price' => 5500000],

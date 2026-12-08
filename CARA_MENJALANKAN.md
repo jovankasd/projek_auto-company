@@ -112,7 +112,7 @@ Oleh karena itu, navbar publik sengaja tidak menampilkan tombol *Daftar* atau *M
 |:---|:---|:---|:---|
 | **Owner** | `owner@xyzmotors.id` | `password` | Melihat ringkasan eksekutif, kinerja divisi Sales & Bengkel, serta laporan finansial detail. |
 | **Super Admin** | `superadmin@xyzmotors.id` | `password` | Mengelola penuh mobil, promo, suku cadang, penugasan mekanik servis, manajemen akun staf (`/dashboard/users`), laporan eksekutif, audit log, dan pengaturan sistem. |
-| **Sales** | `sales@xyzmotors.id` | `password` | Memproses lead Test Drive (*approve* / *reject* / *complete* / *cancel*), melihat foto SIM terotorisasi, menghubungi pelanggan via WhatsApp, serta mengelola unit mobil, promo, dan suku cadang. |
+| **Sales** | `sales@xyzmotors.id` | `password` | Memproses lead Test Drive (*approve* / *reject* / *complete* / *cancel*), melihat foto SIM terotorisasi, menghubungi pelanggan via WhatsApp, serta mengelola unit mobil dan promo. |
 | **Admin Mekanik** | `mekanik1@xyzmotors.id` / `mekanik2@xyzmotors.id` / `mekanik@xyzmotors.id` | `password` | Mengelola antrean Work Order bengkel, memperbarui status perbaikan, mencatat item jasa/suku cadang, dan mengelola stok gudang suku cadang. |
 
 ---
@@ -142,6 +142,8 @@ php artisan test --compact
 # 4. E2E Blackbox QA dengan Cypress (memakai SQLite terisolasi)
 npm run qa:cypress
 ```
+
+Untuk panduan lengkap perintah pengujian di Windows PowerShell (filter per test case, Cypress interaktif, reset server demo, dan perintah satu baris pra-push), baca [docs/PANDUAN_TESTING.md](docs/PANDUAN_TESTING.md).
 
 ---
 

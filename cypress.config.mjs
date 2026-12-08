@@ -6,6 +6,32 @@ const screenshotsDir = path.resolve('docs/qa/screenshots');
 const resultsPath = path.join(screenshotsDir, 'blackbox_results.json');
 let recordedResults = [];
 
+function retryFsOp(fn, attempts = 10, waitMs = 35) {
+    const sab = new SharedArrayBuffer(4);
+    const view = new Int32Array(sab);
+    for (let i = 0; i < attempts; i++) {
+        try {
+            return fn();
+        } catch (err) {
+            const transient = ['UNKNOWN', 'EBUSY', 'EPERM', 'EACCES'].includes(err?.code);
+            if (!transient || i === attempts - 1) {
+                throw err;
+            }
+            Atomics.wait(view, 0, 0, waitMs);
+        }
+    }
+}
+
+function persistResults() {
+    fs.mkdirSync(screenshotsDir, { recursive: true });
+    const payload = JSON.stringify(recordedResults, null, 2);
+    const tmpPath = `${resultsPath}.${process.pid}.tmp`;
+    retryFsOp(() => {
+        fs.writeFileSync(tmpPath, payload, 'utf-8');
+        fs.renameSync(tmpPath, resultsPath);
+    });
+}
+
 export default defineConfig({
     e2e: {
         baseUrl: 'http://127.0.0.1:8000',
@@ -13,7 +39,8 @@ export default defineConfig({
         supportFile: false,
         viewportWidth: 1366,
         viewportHeight: 900,
-        video: false,
+        video: process.env.CYPRESS_QA_VIDEO === 'true' || process.env.CYPRESS_video === 'true',
+        trashAssetsBeforeRuns: false,
         screenshotsFolder: 'docs/qa/screenshots',
         screenshotOnRunFailure: true,
         defaultCommandTimeout: 12000,
@@ -43,7 +70,7 @@ export default defineConfig({
                 const targetPath = path.join(screenshotsDir, baseName);
 
                 if (path.resolve(details.path) !== path.resolve(targetPath)) {
-                    fs.renameSync(details.path, targetPath);
+                    retryFsOp(() => fs.renameSync(details.path, targetPath));
                     const oldDir = path.dirname(details.path);
                     if (
                         path.resolve(oldDir) !== path.resolve(screenshotsDir) &&
@@ -70,21 +97,11 @@ export default defineConfig({
                     } else {
                         recordedResults.push(entry);
                     }
-                    fs.mkdirSync(screenshotsDir, { recursive: true });
-                    fs.writeFileSync(
-                        resultsPath,
-                        JSON.stringify(recordedResults, null, 2),
-                        'utf-8',
-                    );
+                    persistResults();
                     return recordedResults.length;
                 },
                 writeResults() {
-                    fs.mkdirSync(screenshotsDir, { recursive: true });
-                    fs.writeFileSync(
-                        resultsPath,
-                        JSON.stringify(recordedResults, null, 2),
-                        'utf-8',
-                    );
+                    persistResults();
                     return resultsPath;
                 },
             });
